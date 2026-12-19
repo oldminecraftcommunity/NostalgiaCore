@@ -2143,12 +2143,12 @@ class Player{
 	 * Plain unreliable packets carry neither and are always taken.
 	 */
 	private function isNewMovement(RakNetDataPacket $packet){
-		if(isset($packet->messageIndex) and $packet->messageIndex !== false){
+		if(isset($packet->messageIndex) && $packet->messageIndex !== false){
 			if($packet->messageIndex <= $this->lastMovement){
 				return false;
 			}
 			$this->lastMovement = $packet->messageIndex;
-		}elseif(isset($packet->seqIndex) and $packet->seqIndex !== false){
+		}else if(isset($packet->seqIndex) && $packet->seqIndex !== false){
 			if($packet->seqIndex <= $this->lastMovementSequence){
 				return false;
 			}
