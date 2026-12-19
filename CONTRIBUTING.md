@@ -28,7 +28,7 @@ __Thanks for contributing to NostalgiaCore!__
 
 It is mainly [PSR-2](https://github.com/php-fig/fig-standards/blob/master/accepted/PSR-1-basic-coding-standard.md) with a few exceptions.
 * Opening braces MUST go on the same line.
-* `else if` MUST be written as `elseif`. _(It is in PSR-2, but using a SHOULD)_
+* `elseif` SHOULD be written as `else if`.
 * Control structure keywords or opening braces MUST NOT have one space after them.
 * Code MUST use tabs for indenting.
 * Long arrays MAY be split across multiple lines, where each subsequent line is indented once. 
@@ -38,7 +38,7 @@ It is mainly [PSR-2](https://github.com/php-fig/fig-standards/blob/master/accept
 * Strings SHOULD use the double quote `"` except when the single quote is required.
 * Arrays SHOULD be declared using `[]`, not the `array()` shortcut.
 * Argument lists MAY NOT be split across multiple lines, except long arrays.
-
+* Code SHOULD use `&&`, `||` and `!` instead of `and`, `or` and `not`
 ```php
 <?php 
 
@@ -50,7 +50,7 @@ class ExampleClass{
 	public function __construct($firstArgument, &$secondArgument = null){
 		if($firstArgument === "exampleValue"){ //Remember to use === instead == when possible
 			//do things
-		}elseif($firstArgument === "otherValue"){
+		}else if($firstArgument === "otherValue" && $secondArgument === "secretValue"){
 			$secondArgument = function(){
 				return [
 					0 => "value1",
@@ -63,6 +63,5 @@ class ExampleClass{
 			}
 		}
 	}
-
 }
 ```
