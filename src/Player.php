@@ -79,6 +79,7 @@ class Player{
 	private $bufferLen = 0;
 	private $evid = [];
 	private $lastMovement = 0;
+	private $lastMovementSequence = -1;
 	private $forceMovement = false;
 	private $timeout;
 	private $connected = true;
@@ -2135,6 +2136,27 @@ class Player{
 		return $this->lastPing;
 	}
 
+	/**
+	 * Movement older than the last one handled must be skipped.
+	 * Vanilla clients send it reliable: a newer packet has a bigger message index.
+	 * Unreliable sequenced packets have no message index, a newer one has a bigger sequence index.
+	 * Plain unreliable packets carry neither and are always taken.
+	 */
+	private function isNewMovement(RakNetDataPacket $packet){
+		if(isset($packet->messageIndex) and $packet->messageIndex !== false){
+			if($packet->messageIndex <= $this->lastMovement){
+				return false;
+			}
+			$this->lastMovement = $packet->messageIndex;
+		}elseif(isset($packet->seqIndex) and $packet->seqIndex !== false){
+			if($packet->seqIndex <= $this->lastMovementSequence){
+				return false;
+			}
+			$this->lastMovementSequence = $packet->seqIndex;
+		}
+		return true;
+	}
+
 	public function handleDataPacket(RakNetDataPacket $packet){
 		if($this->connected === false){
 			return;
@@ -2460,8 +2482,7 @@ class Player{
 					break;
 				}
 				
-				if(($this->entity instanceof Entity) && $packet->messageIndex > $this->lastMovement){
-					$this->lastMovement = $packet->messageIndex;
+				if(($this->entity instanceof Entity) && $this->isNewMovement($packet)){
 					//prevent all movement this far - vanilla collisions break there
 					//farther distances(like inf) may cause client and server crash
 					if(abs($packet->x) >= 8388608 || abs($packet->y) >= 8388608 || abs($packet->z) >= 8388608){
