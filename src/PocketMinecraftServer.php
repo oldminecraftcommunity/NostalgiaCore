@@ -168,7 +168,7 @@ class PocketMinecraftServer{
 		Explosion::$enableExplosions = $this->extraprops->get("enable-explosions");
 		NetherReactorBlock::$enableReactor = $this->extraprops->get("enable-nether-reactor");
 		MinecraftInterface::$LIMIT_ACKS = $this->extraprops->get("limit-ack-packets");
-		Player::$maxChunksInFlight = max(1, (int) $this->extraprops->get("max-chunks-in-flight"));
+		Player::$maxChunksInQueue = max(1, (int) $this->extraprops->get("max-chunks-in-queue"));
 		
 		if(self::$TICKING_MODE == self::TICK_F20TPS){
 			ConsoleAPI::warn("Forcing 20 tps. This may result in higher CPU usage!");
