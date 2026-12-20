@@ -2,19 +2,19 @@
 
 class DoubleSlabBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = [
+		0 => "Stone",
+		1 => "Sandstone",
+		2 => "Wooden",
+		3 => "Cobblestone",
+		4 => "Brick",
+		5 => "Stone Brick",
+		6 => "Quartz",
+		7 => "Smooth Stone",
+	];
 	public function __construct($meta = 0){
 		parent::__construct(DOUBLE_SLAB, $meta, "Double Slab");
-		$names = array(
-			0 => "Stone",
-			1 => "Sandstone",
-			2 => "Wooden",
-			3 => "Cobblestone",
-			4 => "Brick",
-			5 => "Stone Brick",
-			6 => "Quartz",
-			7 => "Smooth Stone",
-		);
-		$this->name = "Double " . $names[$this->meta & 0x07] . " Slab";
+		$this->name = "Double " . (static::$names[$this->meta & 0x07] ?? "") . " Slab";
 		$this->hardness = 30;
 		$this->breakTime = 2;
 		$this->material = Material::$stone;

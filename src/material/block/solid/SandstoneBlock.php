@@ -2,14 +2,15 @@
 
 class SandstoneBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = [
+		0 => "Sandstone",
+		1 => "Chiseled Sandstone",
+		2 => "Smooth Sandstone",
+	];
 	public function __construct($meta = 0){
 		parent::__construct(SANDSTONE, $meta, "Sandstone");
-		$names = array(
-			0 => "Sandstone",
-			1 => "Chiseled Sandstone",
-			2 => "Smooth Sandstone",
-		);
-		$this->name = $names[$this->meta & 0x03];		
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Sandstone";		
 		$this->hardness = 4;
 		$this->breakTime = 0.8;
 		$this->material = Material::$stone;

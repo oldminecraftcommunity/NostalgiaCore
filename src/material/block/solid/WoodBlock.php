@@ -2,6 +2,12 @@
 
 class WoodBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = [
+		WoodBlock::OAK => "Oak Wood",
+		WoodBlock::SPRUCE => "Spruce Wood",
+		WoodBlock::BIRCH => "Birch Wood",
+		WoodBlock::JUNGLE => "Jungle Wood",
+	];
 	const OAK = 0;
 	const SPRUCE = 1;
 	const BIRCH = 2;
@@ -9,13 +15,8 @@ class WoodBlock extends SolidBlock{
 	
 	public function __construct($meta = 0){
 		parent::__construct(WOOD, $meta, "Wood");
-		$names = array(
-			WoodBlock::OAK => "Oak Wood",
-			WoodBlock::SPRUCE => "Spruce Wood",
-			WoodBlock::BIRCH => "Birch Wood",
-			WoodBlock::JUNGLE => "Jungle Wood",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Wood";
 		$this->hardness = 10;
 		$this->breakTime = 2.0;
 		$this->material = Material::$wood;

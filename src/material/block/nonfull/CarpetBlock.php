@@ -2,27 +2,28 @@
 
 class CarpetBlock extends FlowableBlock{
 	public static $blockID;
+	public static $names = array(
+		0 => "White Carpet",
+		1 => "Orange Carpet",
+		2 => "Magenta Carpet",
+		3 => "Light Blue Carpet",
+		4 => "Yellow Carpet",
+		5 => "Lime Carpet",
+		6 => "Pink Carpet",
+		7 => "Gray Carpet",
+		8 => "Light Gray Carpet",
+		9 => "Cyan Carpet",
+		10 => "Purple Carpet",
+		11 => "Blue Carpet",
+		12 => "Brown Carpet",
+		13 => "Green Carpet",
+		14 => "Red Carpet",
+		15 => "Black Carpet",
+	);
 	public function __construct($meta = 0){
 		parent::__construct(CARPET, $meta, "Carpet");
-		$names = array(
-			0 => "White Carpet",
-			1 => "Orange Carpet",
-			2 => "Magenta Carpet",
-			3 => "Light Blue Carpet",
-			4 => "Yellow Carpet",
-			5 => "Lime Carpet",
-			6 => "Pink Carpet",
-			7 => "Gray Carpet",
-			8 => "Light Gray Carpet",
-			9 => "Cyan Carpet",
-			10 => "Purple Carpet",
-			11 => "Blue Carpet",
-			12 => "Brown Carpet",
-			13 => "Green Carpet",
-			14 => "Red Carpet",
-			15 => "Black Carpet",
-		);
-		$this->name = $names[$this->meta];
+		
+		$this->name = static::$names[$this->meta] ?? "Carpet";
 		$this->hardness = 0.5;
 		$this->breakTime = 0.1;
 		$this->isFullBlock = false;		

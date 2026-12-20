@@ -2,6 +2,12 @@
 
 class SaplingBlock extends FlowableBlock{
 	public static $blockID;
+	public static $names = [
+		0 => "Oak Sapling",
+		1 => "Spruce Sapling",
+		2 => "Birch Sapling",
+		3 => "Jungle Sapling",
+	];
 	const OAK = 0;
 	const SPRUCE = 1;
 	const BIRCH = 2;
@@ -11,13 +17,8 @@ class SaplingBlock extends FlowableBlock{
 	public function __construct($meta = SaplingBlock::OAK){
 		parent::__construct(SAPLING, $meta, "Sapling");
 		$this->isActivable = true;
-		$names = array(
-			0 => "Oak Sapling",
-			1 => "Spruce Sapling",
-			2 => "Birch Sapling",
-			3 => "Jungle Sapling",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Sapling";
 		$this->hardness = 0;
 		$this->breakTime = 0;
 		$this->material = Material::$plant;

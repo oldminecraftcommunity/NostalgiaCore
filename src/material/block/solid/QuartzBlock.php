@@ -2,15 +2,16 @@
 
 class QuartzBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = [
+		0 => "Quartz Block",
+		1 => "Chiseled Quartz Block",
+		2 => "Quartz Pillar",
+		3 => "Quartz Pillar",
+	];
 	public function __construct($meta = 0){
 		parent::__construct(QUARTZ_BLOCK, $meta, "Quartz Block");
-		$names = array(
-			0 => "Quartz Block",
-			1 => "Chiseled Quartz Block",
-			2 => "Quartz Pillar",
-			3 => "Quartz Pillar",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Quartz Block";
 		$this->breakTime = 0.8;
 		$this->hardness = 4;
 		$this->material = Material::$stone;

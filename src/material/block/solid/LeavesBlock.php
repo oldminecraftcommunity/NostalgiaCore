@@ -2,18 +2,19 @@
 
 class LeavesBlock extends TransparentBlock{
 	public static $blockID;
+	public static $names = [
+		LeavesBlock::OAK => "Oak Leaves",
+		LeavesBlock::SPRUCE => "Spruce Leaves",
+		LeavesBlock::BIRCH => "Birch Leaves",
+		3 => "",
+	];
 	const OAK = 0;
 	const SPRUCE = 1;
 	const BIRCH = 2;
 	public function __construct($meta = 0){
 		parent::__construct(LEAVES, $meta, "Leaves");
-		$names = array(
-			LeavesBlock::OAK => "Oak Leaves",
-			LeavesBlock::SPRUCE => "Spruce Leaves",
-			LeavesBlock::BIRCH => "Birch Leaves",
-			3 => "",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Leaves";
 		$this->hardness = 1;
 		$this->breakTime = 0.2;
 		$this->material = Material::$leaves;

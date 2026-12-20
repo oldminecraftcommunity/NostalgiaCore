@@ -25,7 +25,7 @@ class WoolBlock extends SolidBlock{
 	public function __construct($meta = 0){
 		parent::__construct(WOOL, $meta, "Wool");
 		
-		$this->name = self::$names[$this->meta] ?? "Illegal Wool";
+		$this->name = self::$names[$this->meta] ?? "Wool";
 		$this->hardness = 4;
 		$this->breakTime = 0.8;
 		$this->material = Material::$cloth;

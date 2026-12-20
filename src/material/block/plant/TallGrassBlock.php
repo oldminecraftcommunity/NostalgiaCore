@@ -1,16 +1,16 @@
 <?php
 
 class TallGrassBlock extends FlowableBlock{
+	public static $names = [
+		0 => "Dead Shrub",
+		1 => "Tall Grass",
+		2 => "Fern"
+	];
 	public static $blockID;
 	public function __construct($meta = 1){
 		parent::__construct(TALL_GRASS, $meta, "Tall Grass");
 		$this->isReplaceable = true;
-		$names = array(
-			0 => "Dead Shrub",
-			1 => "Tall Grass",
-			2 => "Fern",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		$this->name = static::$names[$this->meta & 0x03] ?? "Tall Grass";
 		$this->hardness = 0;
 		$this->breakTime = 0;
 		$this->material = Material::$replaceable_plant;

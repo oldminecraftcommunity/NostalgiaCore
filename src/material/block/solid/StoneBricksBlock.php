@@ -2,15 +2,16 @@
 
 class StoneBricksBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = [
+		0 => "Stone Bricks",
+		1 => "Mossy Stone Bricks",
+		2 => "Cracked Stone Bricks",
+		3 => "Chiseled Stone Bricks",
+	];
 	public function __construct($meta = 0){
 		parent::__construct(STONE_BRICKS, $meta, "Stone Bricks");
-		$names = array(
-			0 => "Stone Bricks",
-			1 => "Mossy Stone Bricks",
-			2 => "Cracked Stone Bricks",
-			3 => "Chiseled Stone Bricks",
-		);
-		$this->name = $names[$this->meta & 0x03];
+		
+		$this->name = static::$names[$this->meta & 0x03] ?? "Stone Bricks";
 		$this->hardness = 30;
 		$this->breakTime = 1.5;
 		$this->material = Material::$stone;

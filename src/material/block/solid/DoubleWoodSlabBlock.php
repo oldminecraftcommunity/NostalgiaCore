@@ -2,15 +2,16 @@
 
 class DoubleWoodSlabBlock extends SolidBlock{
 	public static $blockID;
+	public static $names = array(
+		0 => "Oak",
+		1 => "Spruce",
+		2 => "Birch",
+		3 => "Jungle",
+	);
 	public function __construct($meta = 0){
 		parent::__construct(DOUBLE_WOOD_SLAB, $meta, "Double Wooden Slab");
-		$names = array(
-			0 => "Oak",
-			1 => "Spruce",
-			2 => "Birch",
-			3 => "Jungle",
-		);
-		$this->name = "Double " . $names[$this->meta & 0x07] . " Wooden Slab";
+		
+		$this->name = "Double " . (static::$names[$this->meta & 0x07] ?? "") . " Wooden Slab";
 		$this->hardness = 30;
 		$this->breakTime = 2;
 		$this->material = Material::$wood;

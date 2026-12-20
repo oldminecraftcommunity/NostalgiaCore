@@ -15,7 +15,7 @@ class SlabBlock extends TransparentBlock{
 	
 	public function __construct($meta = 0){
 		parent::__construct(SLAB, $meta, "Slab");
-		$this->name = (($this->meta & 0x08) === 0x08 ? "Upper ":"") . self::$NAMES[$this->meta & 0x07] . " Slab";	
+		$this->name = (($this->meta & 0x08) === 0x08 ? "Upper ":"") . (self::$NAMES[$this->meta & 0x07] ?? "") . " Slab";	
 		if(($this->meta & 0x08) === 0x08){
 			$this->isFullBlock = true;
 		}else{
