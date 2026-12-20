@@ -37,6 +37,7 @@ class Player{
 	public static $experimentalHotbar = false;
 	public static $allowDroppingSingleItems = true;
 	public static $disableEmojisInChat = true;
+	public static $maxChunksInFlight = 8;
 	/** @var Config */
 	public $data;
 	/** @var Entity */
@@ -101,10 +102,14 @@ class Player{
 	private $lagStat = 0;
 	public $spawnPosition;
 	private $packetLoss = 0;
-	private $lastChunk = false;
 	private $bigCnt;
 	private $packetStats;
 	private $chunkCount = [];
+	/**
+	 * Chunks sent to the client and not fully acknowledged yet: "X:Z" => [blockX, blockZ, seqNumbers]
+	 * @var array
+	 */
+	private $chunksInFlight = [];
 	private $received = [];
 	
 	/**
@@ -396,6 +401,7 @@ class Player{
 				$this->level->entityList[$this->entity->eid] = $this->entity;
 				$this->level->players[$this->CID] = $this;
 				$this->chunksLoaded = [];
+				$this->chunksInFlight = [];
 				$this->server->api->entity->spawnToAll($this->entity);
 				foreach($this->level->entityList as $e){
 					if($e->eid !== $this->entity->eid){
@@ -889,7 +895,6 @@ class Player{
 		$this->chunkDataSent["$X:$Z"] = true;
 		
 		$tiles = $this->server->query("SELECT ID FROM tiles WHERE spawnable = 1 AND level = '{$this->level->getName()}' AND x >= $minX AND x <= $maxX AND z >= $minZ AND z <= $maxZ;");
-		$this->lastChunk = false;
 		if($tiles !== false and $tiles !== true){
 			while(($tile = $tiles->fetchArray(SQLITE3_ASSOC)) !== false){
 				$tile = $this->server->api->tile->getByID($tile["ID"]);
@@ -923,7 +928,6 @@ class Player{
 		$minZ = $blockZ;
 		$maxZ = $blockZ + 15;
 		$tiles = $this->server->query("SELECT ID, x, y, z FROM tiles WHERE level = '{$this->level->getName()}' AND x >= $minX AND x <= $maxX AND z >= $minZ AND z <= $maxZ;");
-		$this->lastChunk = false;
 		if($tiles !== false and $tiles !== true){
 			while(($tile = $tiles->fetchArray(SQLITE3_ASSOC)) !== false){
 				$tile = $this->server->api->tile->getByID($tile["ID"]);
@@ -939,18 +943,19 @@ class Player{
 			return false;
 		}
 		
-		foreach($this->chunkCount as $count => $t){
-			if(isset($this->packetAlwaysRecoverQueue[$count])){
-				$this->server->schedule(MAX_CHUNK_RATE, [$this, "getNextChunk"], $world);
-				return;
-			}else{
-				unset($this->chunkCount[$count]);
+		foreach($this->chunksInFlight as $key => [$x, $z, $counts]){
+			foreach($counts as $count){
+				if(isset($this->packetAlwaysRecoverQueue[$count])){
+					continue 2;
+				}
 			}
+			unset($this->chunksInFlight[$key]);
+			$this->onChunkReceived($x, $z);
 		}
 
-		if(is_array($this->lastChunk)){
-			$this->onChunkReceived($this->lastChunk[0], $this->lastChunk[1]);
-			$this->lastChunk = false;
+		if(count($this->chunksInFlight) >= self::$maxChunksInFlight){
+			$this->server->schedule(MAX_CHUNK_RATE, [$this, "getNextChunk"], $world);
+			return;
 		}
 
 		$c = key($this->chunksOrder);
@@ -989,12 +994,11 @@ class Player{
 			return false;
 		}
 		
-		$this->chunkCount = [];
-		foreach($cnt as $i => $count){
+		foreach($cnt as $count){
 			$this->chunkCount[$count] = true;
 		}
+		$this->chunksInFlight["$X:$Z"] = [$x, $z, $cnt];
 
-		$this->lastChunk = [$x, $z];
 		if($this->lastOrderX != ((int)$this->entity->x >> 4) || $this->lastOrderZ != ((int)$this->entity->z >> 4)){
 			$this->orderChunks();
 		}
@@ -2025,6 +2029,7 @@ class Player{
 			$this->chunksLoaded = [];
 			$this->chunksOrder = [];
 			$this->chunkCount = [];
+			$this->chunksInFlight = [];
 			$this->craftingItems = [];
 			$this->received = [];
 			unset($this->server->api->chat->lastTells[$this->iusername]);
