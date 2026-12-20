@@ -37,7 +37,7 @@ class Player{
 	public static $experimentalHotbar = false;
 	public static $allowDroppingSingleItems = true;
 	public static $disableEmojisInChat = true;
-	public static $maxChunksInFlight = 8;
+	public static $maxChunksInQueue = 8;
 	/** @var Config */
 	public $data;
 	/** @var Entity */
@@ -109,7 +109,7 @@ class Player{
 	 * Chunks sent to the client and not fully acknowledged yet: "X:Z" => [blockX, blockZ, seqNumbers]
 	 * @var array
 	 */
-	private $chunksInFlight = [];
+	private $chunksInQueue = [];
 	private $received = [];
 	
 	/**
@@ -401,7 +401,7 @@ class Player{
 				$this->level->entityList[$this->entity->eid] = $this->entity;
 				$this->level->players[$this->CID] = $this;
 				$this->chunksLoaded = [];
-				$this->chunksInFlight = [];
+				$this->chunksInQueue = [];
 				$this->server->api->entity->spawnToAll($this->entity);
 				foreach($this->level->entityList as $e){
 					if($e->eid !== $this->entity->eid){
@@ -943,17 +943,17 @@ class Player{
 			return false;
 		}
 		
-		foreach($this->chunksInFlight as $key => [$x, $z, $counts]){
+		foreach($this->chunksInQueue as $key => [$x, $z, $counts]){
 			foreach($counts as $count){
 				if(isset($this->packetAlwaysRecoverQueue[$count])){
 					continue 2;
 				}
 			}
-			unset($this->chunksInFlight[$key]);
+			unset($this->chunksInQueue[$key]);
 			$this->onChunkReceived($x, $z);
 		}
 
-		if(count($this->chunksInFlight) >= self::$maxChunksInFlight){
+		if(count($this->chunksInQueue) >= self::$maxChunksInQueue){
 			$this->server->schedule(MAX_CHUNK_RATE, [$this, "getNextChunk"], $world);
 			return;
 		}
@@ -997,7 +997,7 @@ class Player{
 		foreach($cnt as $count){
 			$this->chunkCount[$count] = true;
 		}
-		$this->chunksInFlight["$X:$Z"] = [$x, $z, $cnt];
+		$this->chunksInQueue["$X:$Z"] = [$x, $z, $cnt];
 
 		if($this->lastOrderX != ((int)$this->entity->x >> 4) || $this->lastOrderZ != ((int)$this->entity->z >> 4)){
 			$this->orderChunks();
@@ -2029,7 +2029,7 @@ class Player{
 			$this->chunksLoaded = [];
 			$this->chunksOrder = [];
 			$this->chunkCount = [];
-			$this->chunksInFlight = [];
+			$this->chunksInQueue = [];
 			$this->craftingItems = [];
 			$this->received = [];
 			unset($this->server->api->chat->lastTells[$this->iusername]);
