@@ -556,8 +556,8 @@ class PocketMinecraftServer{
 				while($packet = $this->interface->readPacket()){
 					if($packet instanceof Packet) {
 						$this->packetHandler($packet);
-						if(++$packetcnt > self::$PACKET_READING_LIMIT){
-							ConsoleAPI::warn("Reading more than ".self::$PACKET_READING_LIMIT." packets per tick! Forcing ticking!");
+						if(++$packetcnt > self::$PACKET_READING_LIMIT && ($this->lastTick <= (microtime(true) - 0.05))){
+							ConsoleAPI::warn("Reading more than ".self::$PACKET_READING_LIMIT." packets per tick ($packetcnt)! Forcing ticking!");
 							break;
 						}
 					}
@@ -573,7 +573,7 @@ class PocketMinecraftServer{
 				if($packet instanceof Packet){
 					$this->packetHandler($packet);
 					$lastLoop = 0;
-					if(++$packetcnt > self::$PACKET_READING_LIMIT){
+					if(++$packetcnt > self::$PACKET_READING_LIMIT && ($this->lastTick <= (microtime(true) - 0.05))){
 						ConsoleAPI::warn("Reading more than ".self::$PACKET_READING_LIMIT." packets per tick! Forcing ticking!");
 					}else{
 						goto startReadingAgain;

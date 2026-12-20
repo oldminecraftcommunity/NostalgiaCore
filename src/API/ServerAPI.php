@@ -147,7 +147,7 @@ class ServerAPI{
 				"VANILLA - unfinished, attempts to generate vanilla 0.8.1 world. This geneeator is very slow."
 			],
 			"abort-reading-after-N-packets" => [
-				"Sets max amount of packets the server can read before forcing tick check."
+				"Sets max amount of packets the server can read before forcing a tick."
 			],
 			"ticking-mode" => [
 				"Sets ticking mode. Allowed modes:",
