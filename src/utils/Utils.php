@@ -324,7 +324,7 @@ class Utils{
 
 	public static function readShort($str, $signed = true){
 		if(strlen($str) < 2){
-			return;
+			return 0;
 		}
 
 		list(, $unpacked) = unpack("n", $str);
