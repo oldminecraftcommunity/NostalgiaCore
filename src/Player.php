@@ -1998,6 +1998,8 @@ class Player{
 			if($this->username != ""){
 				$this->server->api->handle("player.quit", $this);
 				$this->save();
+			}else{
+				$this->server->api->handle("client.close", $this);
 			}
 			$reason = $reason == "" ? "server stop" : $reason;
 			$this->sendChat("You have been kicked. Reason: " . $reason . "\n");
@@ -2012,17 +2014,19 @@ class Player{
 			$this->receiveQueue = [];
 			$this->resendQueue = [];
 			$this->ackQueue = [];
+			$sentLoginPk = isset($this->server->authenticatedClients[$this->CID]);
 			$this->server->api->player->remove($this->CID);
+			
 			if($msg === true and $this->username != "" and $this->spawned !== false){
 				$this->server->api->chat->broadcast($this->username . " left the game: " . $reason);
 			}
-			
 			foreach($this->server->api->player->getAll() as $player){
 				$player->setInvisibleFor($this, false);
 			}
 			
 			$this->spawned = false;
-			console("[INFO] " . FORMAT_AQUA . $this->username . FORMAT_RESET . "[/" . $this->ip . ":" . $this->port . "] logged out due to " . $reason);
+			
+			if($sentLoginPk) console("[INFO] " . FORMAT_AQUA . $this->username . FORMAT_RESET . "[/" . $this->ip . ":" . $this->port . "] logged out due to " . $reason);
 			$this->windows = [];
 			$this->armor = [];
 			$this->inventory = [];
@@ -2212,6 +2216,7 @@ class Player{
 				$this->username = $packet->username;
 				$this->iusername = strtolower($this->username);
 				$this->loginData = ["clientId" => $packet->clientId, "loginData" => $packet->loginData];
+				$this->server->authenticatedClients[$this->CID] = $this;
 				if(count($this->server->clients) > $this->server->maxClients and !$this->server->api->ban->isOp($this->iusername)){
 					$this->close("server is full!", false);
 					return;

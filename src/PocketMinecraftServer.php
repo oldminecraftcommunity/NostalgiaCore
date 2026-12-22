@@ -12,13 +12,22 @@ class PocketMinecraftServer{
 	 */
 	public $api;
 	/**
+	 * All connected clients(including those who did not login yet)
 	 * @var Player[]
 	 */
 	public $clients;
+	/**
+	 * Logged in clients
+	 * @var Player[]
+	 */
+	public $authenticatedClients = [];
+	public $lastIpConnectionAttempt = [];
 	
 	public $serverip, $evCnt, $handCnt, $events, $eventsID, $handlers, $serverType, $lastTick, $memoryStats, $async = [], $asyncID = 0;
 	
+	
 	public static $TICKING_MODE = PocketMinecraftServer::TICK_LEGACY;
+	public static $MIN_TICKS_BETWEEN_CONNECTION_REQUESTS = 10; //vanilla performs 2 attempts/second
 	
 	public $doTick, $levelData, $tiles, $entities, $schedule, $scheduleCnt, $whitelist, $spawn, $difficulty, $stop, $asyncThread;
 	public static $KEEP_CHUNKS_LOADED = true, $PACKET_READING_LIMIT = 100;
@@ -639,7 +648,7 @@ class PocketMinecraftServer{
 					$pk = new RakNetPacket(RakNetInfo::UNCONNECTED_PONG);
 					$pk->pingID = $packet->pingID;
 					$pk->serverID = $this->serverID;
-					$pk->serverType = $this->serverType . $this->name . " [" . count($this->clients) . "/" . $this->maxClients . "] " . $txt;
+					$pk->serverType = $this->serverType . $this->name . " [" . count($this->authenticatedClients) . "/" . $this->maxClients . "] " . $txt;
 					$pk->ip = $packet->ip;
 					$pk->port = $packet->port;
 					$this->send($pk);
@@ -667,7 +676,19 @@ class PocketMinecraftServer{
 					if($this->invisible === true){
 						break;
 					}
+					$now = microtime(true);
 					
+					
+					if(isset($this->lastIpConnectionAttempt[$packet->ip])){
+						$nextAllowedAt = $this->lastIpConnectionAttempt[$packet->ip]+(PocketMinecraftServer::$MIN_TICKS_BETWEEN_CONNECTION_REQUESTS/20);
+						if($now < $nextAllowedAt){
+							$this->handle("client.connectingtoofast", $pk);
+							$this->lastIpConnectionAttempt[$packet->ip] = $now;
+							break;
+						}
+					}
+					
+					$this->lastIpConnectionAttempt[$packet->ip] = $now;
 					if($packet->mtuSize > 2048) $packet->mtuSize = 2048;
 					if($packet->mtuSize <= 512) $packet->mtuSize = 512;
 					
@@ -694,6 +715,13 @@ class PocketMinecraftServer{
 	public function tick(){
 		$time = microtime(true);
 		if($this->lastTick <= ($time - 0.05)){
+			foreach($this->lastIpConnectionAttempt as $ip => $t){
+				$req = $t+(PocketMinecraftServer::$MIN_TICKS_BETWEEN_CONNECTION_REQUESTS/20);
+				if($time > $req){
+					unset($this->lastIpConnectionAttempt[$ip]);
+				}
+			}
+			
 			foreach($this->customLastTime as $CID => $lastTime){
 				//server is removed from the list every 3 seconds(will also add a tiny 1 second delay so it will def not be updated incorrectly <3)
 				if(($time - $lastTime) > 4){
@@ -851,7 +879,8 @@ class PocketMinecraftServer{
 		$info["memory_usage"] = round((memory_get_usage() / 1024) / 1024, 2) . "MB";
 		$info["memory_peak_usage"] = round((memory_get_peak_usage() / 1024) / 1024, 2) . "MB";
 		$info["entities"] = count($this->api->entity->entities);
-		$info["players"] = count($this->clients);
+		$info["players"] = count($this->authenticatedClients);
+		$info["connections"] = count($this->clients);
 		$info["events"] = count($this->eventsID);
 		$info["handlers"] = $this->query("SELECT count(ID) as count FROM handlers;", true);
 		$info["handlers"] = $info["handlers"]["count"];

@@ -247,11 +247,11 @@ class PlayerAPI{
 					return "Usage: /$cmd [player]\n";
 				}
 			case "list":
-				$output .= "There are " . count($this->server->clients) . "/" . $this->server->maxClients . " players online:\n";
-				if(count($this->server->clients) == 0){
+				$output .= "There are " . count($this->server->authenticatedClients) . "/" . $this->server->maxClients . " players online:\n";
+				if(count($this->server->authenticatedClients) == 0){
 					break;
 				}
-				foreach($this->server->clients as $c){
+				foreach($this->server->authenticatedClients as $c){
 					$output .= $c->username . ", ";
 				}
 				return substr($output, 0, -2) . "\n";
@@ -304,8 +304,8 @@ class PlayerAPI{
 		if($query !== false and $query !== true){
 			while(($d = $query->fetchArray(SQLITE3_ASSOC)) !== false){
 				$CID = PocketMinecraftServer::clientID($d["ip"], $d["port"]);
-				if(isset($this->server->clients[$CID])){
-					$players[$CID] = $this->server->clients[$CID];
+				if(isset($this->server->authenticatedClients[$CID])){
+					$players[$CID] = $this->server->authenticatedClients[$CID];
 					if($multiple === false and $d["name"] === $name){
 						return $players[$CID];
 					}
@@ -319,8 +319,8 @@ class PlayerAPI{
 			if($query !== false and $query !== true){
 				while(($d = $query->fetchArray(SQLITE3_ASSOC)) !== false){
 					$CID = PocketMinecraftServer::clientID($d["ip"], $d["port"]);
-					if(isset($this->server->clients[$CID])){
-						$players[$CID] = $this->server->clients[$CID];
+					if(isset($this->server->authenticatedClients[$CID])){
+						$players[$CID] = $this->server->authenticatedClients[$CID];
 						if($multiple === false and $d["name"] === $name){
 							return $players[$CID];
 						}
@@ -386,7 +386,7 @@ class PlayerAPI{
 
 	public function online(){
 		$o = [];
-		foreach($this->server->clients as $p){
+		foreach($this->server->authenticatedClients as $p){
 			if($p->auth === true){
 				$o[] = $p->username;
 			}
@@ -493,15 +493,15 @@ class PlayerAPI{
 			return $level->players;
 
 		}
-		return $this->server->clients;
+		return $this->server->authenticatedClients;
 	}
 
 	public function getByEID($eid){
 		$eid = (int) $eid;
 		$CID = $this->server->query("SELECT ip,port FROM players WHERE EID = '" . $eid . "';", true);
 		$CID = is_array($CID) ? PocketMinecraftServer::clientID($CID["ip"], $CID["port"]) : false;
-		if(isset($this->server->clients[$CID])){
-			return $this->server->clients[$CID];
+		if(isset($this->server->authenticatedClients[$CID])){
+			return $this->server->authenticatedClients[$CID];
 		}
 		return false;
 	}
@@ -528,6 +528,7 @@ class PlayerAPI{
 		if(isset($this->server->clients[$CID])){
 			$player = $this->server->clients[$CID];
 			unset($this->server->clients[$CID]);
+			unset($this->server->authenticatedClients[$CID]);
 			$player->close();
 			if($player->username != "" and ($player->data instanceof Config)){
 				$this->saveOffline($player->data);

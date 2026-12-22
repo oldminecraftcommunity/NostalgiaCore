@@ -174,7 +174,7 @@ class LevelAPI{
 				return ("Spawn set!");
 			case "save-all":
 				$output .= "Saving...\n";
-				foreach($this->server->clients as $p){
+				foreach($this->server->authenticatedClients as $p){
 					$p->sendChat("Saving world, server might lag a bit...");
 				}
 				$save = $this->server->saveEnabled;

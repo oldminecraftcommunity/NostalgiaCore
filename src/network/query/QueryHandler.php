@@ -51,7 +51,7 @@ class QueryHandler{
 		}
 		$this->server->api->queryAPI->updateQueryData("plugins", $plist);
 		$this->server->api->queryAPI->updateQueryData("map", $this->server->api->level->getDefault()->getName());
-		$this->server->api->queryAPI->updateQueryData("numplayers", count($this->server->clients));
+		$this->server->api->queryAPI->updateQueryData("numplayers", count($this->server->authenticatedClients));
 		$this->server->api->queryAPI->updateQueryData("tps", $this->server->debugInfo()["tps"]);
 		$this->server->api->dhandle("query.update", null);
 		$KVdata = $this->server->api->queryAPI->getQueryData();
