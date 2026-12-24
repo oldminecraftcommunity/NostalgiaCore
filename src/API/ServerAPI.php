@@ -141,7 +141,7 @@ class ServerAPI{
 			"mushroom-spread" => Block::$mushroomSpread
 		], comments: [
 			"level-type" => [
-				"Alowed types:",
+				"Allowed types:",
 				"FLAT - flat world",
 				"DEFAULT - use one of the 4 pregenerated worlds from pocketmine",
 				"VANILLA - unfinished, attempts to generate vanilla 0.8.1 world. This geneeator is very slow."
