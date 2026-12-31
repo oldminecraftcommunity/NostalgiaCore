@@ -219,6 +219,46 @@ class Level{
 		return false;
 	}
 	
+	public function isSolidBlockingTile($x, $y, $z){
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id <= 0){
+			return false;
+		}
+		$material = StaticBlock::$material[$id] ?? null;
+		if($material !== null && $material->isSolidBlocking()){
+			return StaticBlock::$isCubeShaped[$id] ?? true;
+		}
+		return false;
+	}
+	
+	/**
+	 * @param Entity $a2
+	 * @param AxisAlignedBB $bb
+	 * @return Entity[]
+	 */
+	public function getEntities(Entity $a2, AxisAlignedBB $bb){
+		$ents = [];
+		$minChunkX = (int) floor(($bb->minX - 2) / 16);
+		$maxChunkX = (int) floor(($bb->maxX + 2) / 16);
+		$minChunkZ = (int) floor(($bb->minZ - 2) / 16);
+		$maxChunkZ = (int) floor(($bb->maxZ + 2) / 16);
+		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
+			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
+				$ind = "$chunkX $chunkZ";
+				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
+					$e = $this->entityList[$entid] ?? null;
+					if($e instanceof Entity && $e->eid !== $a2->eid
+						&& $bb->maxX > $e->boundingBox->minX && $bb->minX < $e->boundingBox->maxX
+						&& $bb->maxY > $e->boundingBox->minY && $bb->minY < $e->boundingBox->maxY
+						&& $bb->maxZ > $e->boundingBox->minZ && $bb->minZ < $e->boundingBox->maxZ){
+						$ents[$entid] = $e;
+					}
+				}
+			}
+		}
+		return $ents;
+	}
+	
 	public function handleMaterialAcceleration(AxisAlignedBB $aabb, Material $material, Entity $entity){
 		$minX = floor($aabb->minX);
 		$maxX = ceil($aabb->maxX);
@@ -853,6 +893,10 @@ class Level{
 	}
 	
 	public function isBoundingBoxOnFire(AxisAlignedBB $bb){
+		return $this->containsFireTile($bb);
+	}
+	
+	public function containsFireTile(AxisAlignedBB $bb){
 		$minX = floor($bb->minX);
 		$maxX = floor($bb->maxX + 1);
 		$minY = floor($bb->minY);

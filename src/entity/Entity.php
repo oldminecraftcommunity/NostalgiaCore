@@ -111,6 +111,8 @@ class Entity extends Position
 	
 	public $isImmuneToFire = false;
 	
+	public $field_D4 = 0.0;
+	
 	public $inWeb;
 	public $inLava;
 	public $notOnGroundTicks = 0;
@@ -151,7 +153,7 @@ class Entity extends Position
 		$this->hasGravity = false;
 		$this->dmgcounter = array(0, 0, 0);
 		$this->air = $this->maxAir;
-		$this->fire = 0;
+		$this->fire = isset($this->data["Fire"]) ? (int) $this->data["Fire"] : 0;
 		$this->crouched = false;
 		$this->invincible = false;
 		$this->lastUpdate = $this->spawntime = microtime(true);
@@ -246,6 +248,163 @@ class Entity extends Position
 	
 	public function isPushable(){
 		return $this->isPlayer();
+	}
+	
+	public function isSleeping(){
+		return $this->isPlayer() && $this->player->isSleeping !== false;
+	}
+	
+	/**
+	 * Vanilla Entity::push(Entity*) / Entity::push(float, float, float)
+	 */
+	public function push($a2, $a3 = 0.0, $a4 = 0.0){
+		if($a2 instanceof Entity){
+			if($a2->rider != $this->eid && $a2->riding != $this->eid){
+				$v4 = $a2->x - $this->x;
+				$v6 = $a2->z - $this->z;
+				$v7 = $v4 < 0 ? -$v4 : $v4;
+				$v8 = $v6 < 0 ? -$v6 : $v6;
+				if($v7 > $v8) $v8 = $v7;
+				
+				if($v8 >= 0.01){
+					$v11 = sqrt($v8);
+					$v12 = $v6 / $v11;
+					$v13 = $v4 / $v11;
+					$v14 = 1.0 / $v11;
+					if($v14 > 1.0) $v14 = 1.0;
+					
+					$v15 = 1.0 - $this->field_D4;
+					$v16 = ((($v12 * $v14) * 0.05) * $v15);
+					$v17 = ((($v13 * $v14) * 0.05) * $v15);
+					$this->push(-$v17, 0, -$v16);
+					$a2->push($v17, 0, $v16);
+				}
+			}
+		}else{
+			$this->speedX = $this->speedX + $a2;
+			$this->speedY = $this->speedY + $a3;
+			$this->speedZ = $this->speedZ + $a4;
+		}
+	}
+	
+	/**
+	 * Vanilla Mob::pushEntities()
+	 */
+	public function pushEntities(){
+		if(!$this->isPlayer() || !$this->isSleeping()){
+			$ents = $this->level->getEntities($this, $this->boundingBox->grow(0.2, 0, 0.2));
+			foreach($ents as $v10){
+				if(!$v10->isPlayer() || !$v10->isSleeping()){
+					if($v10->isPushable()) $v10->push($this);
+				}
+			}
+		}
+	}
+	
+	public function isOnFire(){
+		return $this->fire > 0;
+	}
+	
+	public function setOnFire($seconds){
+		$fire = $this->fire;
+		$newFire = 20 * $seconds;
+		if($newFire > $fire) $fire = $newFire;
+		$this->fire = $fire;
+	}
+	
+	public function burn($a2){
+		if(!$this->isImmuneToFire){
+			$this->harm($a2, "fire");
+		}
+	}
+	
+	public function lavaHurt(){
+		if(!$this->isImmuneToFire){
+			$this->harm(4, "fire");
+			$this->setOnFire(30);
+		}
+	}
+	
+	/**
+	 * Runs the fire/lava part of vanilla Entity::baseTick()
+	 */
+	public function tickFire(){
+		if($this->fire > 0){
+			if(!$this->isImmuneToFire){
+				if(($this->fire % 20) == 0){
+					$this->harm(1, "burning");
+				}
+				--$this->fire;
+			}else{
+				$this->fire -= 4;
+				if($this->fire < 0) $this->fire = 0;
+			}
+			
+			if($this->fire <= 0){
+				$this->fire = 0;
+				$this->updateMetadata();
+			}
+		}
+		
+		if($this->handleLavaMovement()){
+			if(!$this->isImmuneToFire){
+				$oldFire = $this->fire;
+				$this->lavaHurt();
+				if($oldFire <= 0 && $this->fire > 0){
+					$this->updateMetadata();
+				}
+			}
+		}
+	}
+	
+	public function checkTileCollisions(){
+		$minX = floor($this->boundingBox->minX);
+		$minY = floor($this->boundingBox->minY);
+		$minZ = floor($this->boundingBox->minZ);
+		$maxX = floor($this->boundingBox->maxX);
+		$maxY = floor($this->boundingBox->maxY);
+		$maxZ = floor($this->boundingBox->maxZ);
+		for($x = $minX; $x <= $maxX; ++$x){
+			for($y = $minY; $y <= $maxY; ++$y){
+				for($z = $minZ; $z <= $maxZ; ++$z){
+					$id = $this->level->level->getBlockID($x, $y, $z);
+					if($id > 0){
+						StaticBlock::$prealloc[$id]::onEntityCollidedWithBlock($this->level, $x, $y, $z, $this);
+					}
+				}
+			}
+		}
+		if(!$this->isImmuneToFire){
+			$oldFire = $this->fire;
+			$v9 = $this->inWater;
+			if($this->level->containsFireTile($this->boundingBox)){
+				$this->burn(1);
+				if($v9){
+					if($this->isOnFire()){
+						$v11 = 50;
+						$this->fire = -$this->fireResistance;
+						while($v11 > 0){
+							--$v11;
+						}
+					}
+				}else{
+					$this->fire += 1;
+					if($this->fire == 0) $this->fire = 300;
+				}
+			}else{
+				if($this->fire <= 0) $this->fire = -$this->fireResistance;
+				if($v9 && $this->isOnFire()){
+					$v11 = 50;
+					$this->fire = -$this->fireResistance;
+					while($v11 > 0){
+						--$v11;
+					}
+				}
+			}
+			if(($oldFire > 0 && $this->fire <= 0) || ($oldFire <= 0 && $this->fire > 0)){
+				$this->updateMetadata();
+			}
+		}
 	}
 	
 	public function applyCollision(Entity $collided){
@@ -481,29 +640,7 @@ class Entity extends Position
 		}
 		
 		$this->handleWaterMovement();
-		if($this->fire > 0){ //TODO move somewhere
-			if(!$this->isImmuneToFire){
-				if(($this->fire % 20) == 0){
-					$this->harm(1, "burning");
-				}
-				--$this->fire;
-			}else{
-				$this->fire -= 4;
-				if($this->fire <= 0) $this->fire = 0;
-			}
-			
-			if($this->fire <= 0){
-				$this->updateMetadata();
-			}
-		}
-
-		if($this->handleLavaMovement()){
-			if(!$this->isImmuneToFire){
-				$this->harm(4, "fire");
-				$oldOnFire = $this->fire;
-				if($oldOnFire < 20*30) $this->fire = 20*30; //30 seconds
-			}
-		}
+		$this->tickFire();
 		
 		if($this->isInVoid()){
 			$this->outOfWorld();
@@ -687,26 +824,7 @@ class Entity extends Position
 		
 		//TODO more stuff -> onEntityWalking
 		
-		$this->doBlocksCollision();
-		
-		$oldFire = $this->fire;
-		if($this->level->isBoundingBoxOnFire($this->boundingBox->contract(0.001, 0.001, 0.001))){
-			$this->harm(1, "fire");
-			if(!$this->inWater){
-				++$this->fire;
-				if($this->fire == 0) $this->fire = 8*20;
-			}
-		}elseif($this->fire <= 0){
-			$this->fire = -$this->fireResistance;
-		}
-		
-		if($this->inWater && $this->fire > 0){
-			$this->fire = -$this->fireResistance;
-		}
-		
-		if(($oldFire > 0 && $this->fire <= 0) || ($oldFire <= 0 && $this->fire > 0)){
-			$this->updateMetadata(); //TODO rewrite metadata
-		}
+		$this->checkTileCollisions();
 	}
 	
 	//in MCP it is called isOffsetPositionInLiquid, in 0.8 - isFree
@@ -806,6 +924,9 @@ class Entity extends Position
 				$this->updateLast();
 				$this->updatePosition(); //TODO shouldnt be called in Entity
 				$this->updateEntityMovement();
+				if($this->riding != 0){
+					$this->handleRiding();
+				}
 			} else{
 				$prevGroundState = $this->onGround;
 				$this->onGround = false;
@@ -874,7 +995,6 @@ class Entity extends Position
 				
 				skip_new_onground_check:
 				
-				$handleFire = false;
 				$handleCactus = false;
 				
 				for($x = floor($this->boundingBox->minX); $x < ceil($this->boundingBox->maxX); ++$x){
@@ -905,7 +1025,6 @@ class Entity extends Position
 							}
 							
 							if($y >= floor($this->boundingBox->minY)){
-								$handleFire = $handleFire || (($id == FIRE || $id == STILL_LAVA || $id == LAVA) && $x >= $fireMinX && $x < $fireMaxX && $y >= $fireMinY && $y < $fireMaxY && $z >= $fireMinZ && $z < $fireMaxZ);
 								$handleCactus = $handleCactus || ($id == CACTUS && $x >= $fireMinX && $x < $fireMaxX && $y >= $fireMinY && $y < $fireMaxY && $z >= $fireMinZ && $z < $fireMaxZ);
 								
 								if($id === WATER || $id === STILL_WATER || $id === COBWEB){
@@ -949,24 +1068,7 @@ class Entity extends Position
 				if($handleCactus){
 					$this->harm(1, "cactus");
 				}
-				$oldFire = $this->fire;
-				if($handleFire){
-					$this->harm(1, "fire");
-					if(!$this->inWater){
-						++$this->fire;
-						if($this->fire == 0) $this->fire = 8*20;
-					}
-				}elseif($this->fire <= 0){
-					$this->fire = -$this->fireResistance;
-				}
-				
-				if($this->inWater && $this->fire > 0){
-					$this->fire = -$this->fireResistance;
-				}
-				
-				if(($oldFire > 0 && $this->fire <= 0) || ($oldFire <= 0 && $this->fire > 0)){
-					$this->updateMetadata(); //TODO rewrite metadata
-				}
+				$this->checkTileCollisions();
 			}
 		}
 		
@@ -979,6 +1081,9 @@ class Entity extends Position
 		
 		if($this->isPlayer()){
 			$this->player->entityTick();
+			if(Living::$entityPushing){
+				$this->pushEntities();
+			}
 		}
 		
 		$this->needsUpdate = true;
@@ -1425,6 +1530,7 @@ class Entity extends Position
 		$data = [
 			"id" => $this->type,
 			"Health" => $this->health,
+			"Fire" => $this->fire,
 			"Pos" => [
 				0 => $this->x,
 				1 => $this->y,

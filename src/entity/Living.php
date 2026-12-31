@@ -2,7 +2,7 @@
 
 abstract class Living extends Entity implements Pathfindable{
 	
-	public static $despawnMobs, $despawnTimer, $entityPushing = false;
+	public static $despawnMobs, $despawnTimer, $entityPushing = true;
 	
 	public static $pathfinderTest = false;
 	
@@ -86,25 +86,7 @@ abstract class Living extends Entity implements Pathfindable{
 	}
 	
 	public function collideHandler(){
-		$bb = $this->boundingBox->expand(0.2, 0, 0.2);
-		$minChunkX = ((int)($bb->minX)) >> 4;
-		$minChunkZ = ((int)($bb->minZ)) >> 4;
-		$maxChunkX = ((int)($bb->minX)) >> 4;
-		$maxChunkZ = ((int)($bb->minZ)) >> 4;
-		
-		//TODO also index by chunkY?
-		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
-			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
-				$ind = "$chunkX $chunkZ";
-				foreach($this->level->entityListPositioned[$ind] ?? [] as $entid){
-					if(($this->level->entityList[$entid] ?? null) instanceof Entity){
-						if($this->level->entityList[$entid]->isPushable() && $bb->intersectsWith($this->level->entityList[$entid]->boundingBox)){
-							$this->level->entityList[$entid]->applyCollision($this);
-						}
-					}
-				}
-			}
-		}
+		$this->pushEntities();
 	}
 	
 	public function update($now){
@@ -205,7 +187,7 @@ abstract class Living extends Entity implements Pathfindable{
 		$this->ai->mobController->updateHeadYaw();
 		
 		if(self::$entityPushing){
-			$this->collideHandler();
+			$this->pushEntities();
 		}
 	}
 	
