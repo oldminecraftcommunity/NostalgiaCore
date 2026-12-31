@@ -16,6 +16,13 @@ class PigZombie extends Monster{ //TODO extends zombie
 	public function getAttackDamage(){
 		return 5;
 	}
+	
+	public function canSpawn(){
+		if($this->server->difficulty <= 0) return false;
+		if(!$this->level->isUnobstructed($this->boundingBox)) return false;
+		$cubes = $this->level->getCubes($this, $this->boundingBox);
+		return count($cubes) == 0;
+	}
 	public function getDrops(){
 		return [
 			[COOKED_PORKCHOP, 0, mt_rand(0,2)],

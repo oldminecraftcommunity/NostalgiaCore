@@ -1,5 +1,19 @@
 <?php
 
+class MobSpawnerData{
+	public $rarity;
+	public $mobtype;
+	public $min;
+	public $max;
+	
+	public function __construct($rarity, $mobtype, $min, $max){
+		$this->rarity = $rarity;
+		$this->mobtype = $mobtype;
+		$this->min = $min;
+		$this->max = $max;
+	}
+}
+
 class Biome
 {
 	/**
@@ -21,6 +35,15 @@ class Biome
 	 */
 	public static $rainForest, $swampLand, $seasonalForest, $forest, $savanna, $shrubland, $taiga, $desert, $plains, $iceDesert, $tundra;
 	
+	public static $defaultTotalEnemyWeight = 0;
+	public static $defaultTotalFriendlyWeight = 0;
+	
+	/**
+	 * @var MobSpawnerData[]
+	 */
+	public $monsterVec = [];
+	public $creatureVec = [];
+	public $waterCreatureVec = [];
 	
 	public static function init(){
 		Biome::$rainForest = new Biome("Rainforest");
@@ -30,9 +53,9 @@ class Biome
 		Biome::$savanna = new Biome("Savanna");
 		Biome::$shrubland = new Biome("Shrubland");
 		Biome::$taiga = new TaigaBiome("Taiga");
-		Biome::$desert = new FlatBiome("Desert");
+		Biome::$desert = (new FlatBiome("Desert"))->clearMobs(true, true, false);
 		Biome::$plains = new FlatBiome("Plains");
-		Biome::$iceDesert = new FlatBiome("Ice Desert"); //unsed
+		Biome::$iceDesert = (new FlatBiome("Ice Desert"))->clearMobs(true, false, false);
 		Biome::$tundra = new Biome("Tundra");
 		Biome::recalc();
 	}
@@ -74,6 +97,43 @@ class Biome
 	}
 	public function __construct($name){
 		$this->name = $name;
+		
+		$this->creatureVec[] = new MobSpawnerData(12, 13, 2, 3);
+		$this->creatureVec[] = new MobSpawnerData(10, 12, 1, 3);
+		$this->creatureVec[] = new MobSpawnerData(10, 10, 2, 4);
+		$this->creatureVec[] = new MobSpawnerData(8, 11, 2, 3);
+		
+		$this->monsterVec[] = new MobSpawnerData(8, 35, 2, 3);
+		$this->monsterVec[] = new MobSpawnerData(12, 32, 2, 4);
+		$this->monsterVec[] = new MobSpawnerData(6, 34, 1, 3);
+		$this->monsterVec[] = new MobSpawnerData(4, 33, 1, 1);
+		
+		Biome::$defaultTotalEnemyWeight = 0;
+		foreach($this->monsterVec as $v){
+			Biome::$defaultTotalEnemyWeight += $v->rarity;
+		}
+		Biome::$defaultTotalFriendlyWeight = 0;
+		foreach($this->creatureVec as $v){
+			Biome::$defaultTotalFriendlyWeight += $v->rarity;
+		}
+	}
+	
+	public function clearMobs($creature, $water, $monsters){
+		if($creature) $this->creatureVec = [];
+		if($water) $this->waterCreatureVec = [];
+		if($monsters) $this->monsterVec = [];
+		return $this;
+	}
+	
+	public function getMobs($cat){
+		if($cat === MobCategory::$monster) return $this->monsterVec;
+		if($cat === MobCategory::$creature) return $this->creatureVec;
+		if($cat === MobCategory::$waterCreature) return $this->waterCreatureVec;
+		return [];
+	}
+	
+	public function getCreatureProbability(){
+		return 0.08;
 	}
 	
 	public function getTreeFeature(MTRandom $rand){
@@ -84,4 +144,3 @@ class Biome
 	public $name;
 	public $topBlock = GRASS, $fillerBlock = DIRT;
 }
-

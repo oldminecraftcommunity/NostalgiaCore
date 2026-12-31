@@ -1,5 +1,5 @@
 <?php
-class Monster extends Creature{
+class Monster extends PathfinderMob{
 	
 	public $closestPlayerToAttackEID = false;
 	public $closestPlayerToAttackDist = INF;
@@ -9,6 +9,34 @@ class Monster extends Creature{
 	
 	public function getAttackDamage(){
 		return 2;
+	}
+	
+	public function getCreatureBaseType(){
+		return 1;
+	}
+	
+	public function isDarkEnoughToSpawn(){
+		$x = (int) floor($this->x);
+		$y = (int) floor($this->boundingBox->minY);
+		$z = (int) floor($this->z);
+		
+		$b = $this->level->getSkyBrightness($x, $y, $z);
+		if($b > ($this->random->nextInt() & 0x1F)){
+			return false;
+		}
+		$rb = $this->level->getRawBrightness($x, $y, $z);
+		return $rb <= ($this->random->nextInt() & 7);
+	}
+	
+	public function canSpawn(){
+		if($this->isDarkEnoughToSpawn()){
+			return parent::canSpawn();
+		}
+		return false;
+	}
+	
+	public function getWalkTargetValue($x, $y, $z){
+		return 0.5 - $this->level->getBrightness($x, $y, $z);
 	}
 	/**
 	 * 

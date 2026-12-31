@@ -145,6 +145,9 @@ class VanillaGenerator implements LevelGenerator
 			$l15 = $chunkZWorld + $this->rand->nextInt(16) + 8;
 			Feature::$MUSHROOM_RED->place($this->level, $this->rand, $j9, $j13, $l15);
 		}
+		if(MobSpawner::$spawnAnimals){
+			MobSpawner::postProcessSpawnMobs($this->level, $biome, $chunkXWorld + 8, $chunkZWorld + 8, 16, 16, $this->rand);
+		}
 		
 	}
 	public function generateChunk($chunkX, $chunkZ)

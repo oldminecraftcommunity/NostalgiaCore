@@ -14,6 +14,7 @@ abstract class Living extends Entity implements Pathfindable{
 	public $target, $ai;
 	public $pathFinder, $path = null, $currentIndex = 0, $currentNode, $pathFollower;
 	public $ticksExisted = 0;
+	public $noActionTime = 0;
 	
 	public $landMovementFactor = 0.1;
 	public $jumpMovementFactor = 0.02;
@@ -30,6 +31,7 @@ abstract class Living extends Entity implements Pathfindable{
 		$this->canBeAttacked = true;
 		$this->hasGravity = true;
 		$this->hasKnockback = true;
+		$this->field_FC = true;
 		
 		//if(self::$despawnMobs) $this->server->schedule(self::$despawnTimer, [$this, "close"]); //900*20
 	}
@@ -96,6 +98,7 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		if($this->closed) return;
 	
+		++$this->noActionTime;
 		$check = $this->level->mobSpawner->checkDespawn($this);
 		if($check){
 			$this->close();

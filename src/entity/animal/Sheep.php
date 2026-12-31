@@ -115,22 +115,23 @@ class Sheep extends Animal{
 	}
 	
 	public function sheepColor(){ //a method from 0.8.1
-		$c = mt_rand(0,100);
-		if($c <= 4){
-			return 0xF; //white
-		}
-		if($c <= 9){
-			return 0x7;
-		}
-		if($c <= 14){
-			return 0x8;
-		}
-		if($c <= 17){
-			return 0xC;
-		}
-		if(mt_rand(0, 500)){
-			return 0x0;
-		}
-		return 0x6;
+		return self::getSheepColor($this->random);
+	}
+	
+	public function finalizeMobSpawn(){
+		$this->setColor(Sheep::getSheepColor($this->random));
+	}
+	
+	public static function getSheepColor($a1){
+		$v2 = $a1->nextInt() % 100;
+		if($v2 < 0) $v2 += 100;
+		if($v2 <= 4) return 15;
+		if($v2 <= 9) return 7;
+		if($v2 <= 14) return 8;
+		if($v2 <= 17) return 12;
+		$v3 = $a1->nextInt() % 500;
+		if($v3 < 0) $v3 += 500;
+		if($v3 != 0) return 0;
+		return 6;
 	}
 }

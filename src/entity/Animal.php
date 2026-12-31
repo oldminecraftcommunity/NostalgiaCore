@@ -1,6 +1,6 @@
 <?php
 
-abstract class Animal extends Creature implements Ageable, Breedable{
+abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	
 	public $parent;
 	public $inLove; //do NOT add it into metadata, it doesnt send it to player
@@ -160,5 +160,27 @@ abstract class Animal extends Creature implements Ageable, Breedable{
 			return [];
 		}
 		return parent::getDrops();
+	}
+	
+	public function getCreatureBaseType(){
+		return 2;
+	}
+	
+	public function canSpawn(){
+		$x = (int) floor($this->x);
+		$y = (int) floor($this->y);
+		$z = (int) floor($this->z);
+		return $this->level->level->getBlockID($x, $y - 1, $z) == GRASS && $this->level->getRawBrightness($x, $y, $z) > 8 && parent::canSpawn();
+	}
+	
+	public function getWalkTargetValue($x, $y, $z){
+		if($this->level->level->getBlockID($x, $y - 1, $z) == GRASS){
+			return 10.0;
+		}
+		return $this->level->getBrightness($x, $y, $z) - 0.5;
+	}
+	
+	public function removeWhenFarAway(){
+		return false;
 	}
 }

@@ -111,6 +111,8 @@ class Entity extends Position
 	
 	public $isImmuneToFire = false;
 	
+	public $field_FC = false;
+	
 	public $field_D4 = 0.0;
 	
 	public $inWeb;
@@ -186,6 +188,7 @@ class Entity extends Position
 		$this->onGround = false;
 		switch($this->class) {
 			case ENTITY_PLAYER:
+				$this->field_FC = true;
 				$this->player = $this->data["player"];
 				$this->setHealth($this->health, "generic", allowHarm: false);
 				$this->speedModifer = 1;
@@ -252,6 +255,26 @@ class Entity extends Position
 	
 	public function isSleeping(){
 		return $this->isPlayer() && $this->player->isSleeping !== false;
+	}
+	
+	public function getEntityTypeId(){
+		return $this->type;
+	}
+	
+	public function getCreatureBaseType(){
+		return 0;
+	}
+	
+	public function moveTo($x, $y, $z, $yaw, $pitch){
+		$y2 = $y + $this->getRidingHeight();
+		$this->x = $x;
+		$this->y = $y2;
+		$this->z = $z;
+		$this->yaw = $yaw;
+		$this->pitch = $pitch;
+		$this->headYaw = $yaw;
+		$this->setPos($x, $y2, $z);
+		$this->updateLast();
 	}
 	
 	/**

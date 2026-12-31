@@ -47,6 +47,13 @@ class StaticBlock
 			self::$boundingBoxes[$b->getID()] = $b->boundingBox;
 			self::$hardness[$b->getID()] = $b->getHardness();
 			self::$destroyTime[$b->getID()] = $b->breakTime;
+			if($b->material === null){
+				if($b->isLiquid) $b->material = Material::$water;
+				elseif(!$b->isSolid) $b->material = Material::$plant;
+				elseif($b->getID() === LEAVES) $b->material = Material::$leaves;
+				elseif($b->isTransparent) $b->material = Material::$glass;
+				else $b->material = Material::$stone;
+			}
 			self::$material[$b->getID()] = $b->material;
 			self::$lightBlock[$b->getID()] = $b->lightBlock;
 			self::$lightEmission[$b->getID()] = $b->lightEmission;

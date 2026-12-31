@@ -55,6 +55,7 @@ class PocketMinecraftServer{
 		}*/
 		console("[INFO] Starting Minecraft PE server on " . ($this->serverip === "0.0.0.0" ? "*" : $this->serverip) . ":" . $this->port);
 		Material::init();
+		MobCategory::initMobCategories();
 		EntityRegistry::registerEntities();
 		PlayerNull::$INSTANCE = new PlayerNull();
 		Feature::init();

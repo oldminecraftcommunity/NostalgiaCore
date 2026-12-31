@@ -59,6 +59,7 @@ class Minecart extends Vehicle{
 	function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
 		$this->canBeAttacked = true;
+		$this->field_FC = true;
 		$this->x = $this->data["TileX"] ?? $this->x;
 		$this->y = $this->data["TileY"] ?? $this->y;
 		$this->z = $this->data["TileZ"] ?? $this->z;

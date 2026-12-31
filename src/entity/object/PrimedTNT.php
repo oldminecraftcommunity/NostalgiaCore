@@ -5,6 +5,7 @@ class PrimedTNT extends Entity{
 	const CLASS_TYPE = ENTITY_OBJECT;
 	public function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
+		$this->field_FC = true;
 		if(!isset($this->data["fuse"])){
 			$this->data["fuse"] = 0;
 		}
