@@ -24,6 +24,11 @@ class MobController
 	public $moveToX, $moveToY, $moveToZ;
 	public $speedMultiplier;
 	public $updateMove = false;
+	/**
+	 * vanilla old-AI mode: PathfinderMob::updateAi already set
+	 * moveForward/yaw/isJumping directly this tick, don't override them.
+	 */
+	public $externalMove = false;
 	
 	public $lookX, $lookY, $lookZ;
 	public $deltaLookYaw, $deltaLookPitch;
@@ -97,10 +102,12 @@ class MobController
 	}
 	
 	public function movementTick(){
-		$this->entity->moveForward = 0;
-		
-		if($this->updateMove){
+		if($this->externalMove){
+			$this->externalMove = false;
+			// moveForward/yaw/isJumping were set directly (vanilla updateAi)
+		}elseif($this->updateMove){
 			$this->updateMove = false;
+			$this->entity->moveForward = 0;
 			$v1 = floor($this->entity->boundingBox->minY + 0.5);
 			
 			$diffX = $this->moveToX - $this->entity->x;

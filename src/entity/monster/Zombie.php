@@ -7,18 +7,15 @@ class Zombie extends Monster{
 		$this->setHealth($this->data["Health"] ?? 12, "generic", allowHarm: false);
 		$this->setName("Zombie");
 		$this->setSpeed(0.23);
-		
-		$this->ai->addTask(new TaskRandomWalk(1.0));
-		$this->ai->addTask(new TaskLookAround());
-		$this->ai->addTask(new TaskSwimming());
-		$this->ai->addTask(new TaskAttackPlayer(1.0, 16));
-		$this->ai->addTask(new TaskBreakDoor());
+		$this->attackDamage = 4;
+		// vanilla 0.8.1: Zombie uses the old AI (useNewAi == false),
+		// its goalSelector entries are registered but never tick.
 	}
-	
+
 	public function getArmorValue(){
 		return 2;
 	}
-	
+
 	public $skyCheckCounter = 0;
 	public function updateBurning(){
 		++$this->skyCheckCounter;
@@ -36,19 +33,20 @@ class Zombie extends Monster{
 		}
 		return false;
 	}
-	
+
 	public function getAttackDamage(){
-		return 4;
+		return $this->attackDamage;
 	}
 
 	public function updateEntityMovement(){
 		$this->updateBurning();
 		return parent::updateEntityMovement();
 	}
-	
+
 	public function getDrops(){
 		$drops = [];
-		if(($this->random->gen() & 3) == 0){
+		// vanilla: (genrand_int32() << 30) == 0  =>  1/4 chance
+		if(($this->random->nextInt() & 3) == 0){
 			$drops[] = [FEATHER, 0, 1];
 		}
 		if($this->random->nextInt(40) == 0){

@@ -112,7 +112,13 @@ abstract class Living extends Entity implements Pathfindable{
 	public static $pathfind = true;
 	public function updateEntityMovement(){
 		if(!$this->dead && Entity::$allowedAI && $this->idleTime <= 0 && !self::$pathfinderTest) {
-			$this->ai->updateTasks();
+			if($this instanceof PathfinderMob && !$this->useNewAi()){
+				// vanilla old AI: PathfinderMob::updateAi drives movement directly
+				$this->ai->mobController->externalMove = true;
+				$this->updateAi();
+			}else{
+				$this->ai->updateTasks();
+			}
 		}
 		if(self::$pathfinderTest){
 			if(!$this->hasPath()){

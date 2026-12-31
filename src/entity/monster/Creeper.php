@@ -16,11 +16,8 @@ class Creeper extends Monster{
 		$this->prevSwellTime = 0;
 		$this->field_C8C = -1;
 		$this->data["State"] = -1;
-		
-		$this->ai->addTask(new TaskRandomWalk(1.0));
-		$this->ai->addTask(new TaskAttackPlayer(1.25, 16));
-		$this->ai->addTask(new TaskLookAround());
-		$this->ai->addTask(new TaskSwimming());
+		// vanilla 0.8.1: Creeper uses the old AI (useNewAi() == 0),
+		// swelling runs through Creeper::checkHurtTarget from PathfinderMob::updateAi.
 	}
 	
 	public function getAttackDamage(){
@@ -76,11 +73,7 @@ class Creeper extends Monster{
 	public function ignite(){
 		$this->setSwellDir(1);
 	}
-	
-	public function attackEntity($entity, $distance){
-		return false;
-	}
-	
+
 	public function checkHurtTarget($a2, $radius){
 		if(!($a2 instanceof Entity)){
 			return;
@@ -135,17 +128,9 @@ class Creeper extends Monster{
 				if($this->swellTime > 29){
 					$this->explode();
 				}
-			}elseif($this->target instanceof Entity && !$this->target->dead && !$this->target->closed){
-				$dx = $this->target->x - $this->x;
-				$dy = $this->target->y - $this->y;
-				$dz = $this->target->z - $this->z;
-				$radius = sqrt($dx * $dx + $dy * $dy + $dz * $dz);
-				if($this->ai->canSee($this->target)){
-					$this->checkHurtTarget($this->target, $radius);
-				}else{
-					$this->checkCantSeeTarget($this->target, $radius);
-				}
-			}else{
+			}
+			// vanilla Creeper::tick: if(!isClient && !attackTarget) checkCantSeeTarget(0, 0.0)
+			if(!$this->attackTarget){
 				$this->checkCantSeeTarget(0, 0.0);
 			}
 		}

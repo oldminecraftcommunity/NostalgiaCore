@@ -1511,6 +1511,31 @@ class Level{
 	 * @return GenericBlock | false if failed
 	 */
 	
+	/**
+	 * vanilla LevelSource::getTile - block id at position
+	 */
+	public function getTile($x, $y, $z){
+		$b = $this->level->getBlock((int)$x, (int)$y, (int)$z);
+		return $b[0];
+	}
+
+	/**
+	 * vanilla Level::findPath(Entity*, Entity*, float, bool, bool, bool, bool)
+	 * flags: canPassDoors, canOpenDoors, avoidWater, canFloat
+	 */
+	public function findPath(Entity $e, Entity $to, $radius, $a5 = true, $a6 = false, $a7 = false, $a8 = true){
+		$finder = new PathFinder($this, $a5, $a6, $a7, $a8);
+		return $finder->findPathEntity($e, $to, $radius);
+	}
+
+	/**
+	 * vanilla Level::findPath(Entity*, int, int, int, float, bool, bool, bool, bool)
+	 */
+	public function findPathXYZ(Entity $e, $x, $y, $z, $rad, $a7 = true, $a8 = false, $a9 = false, $a10 = true){
+		$finder = new PathFinder($this, $a7, $a8, $a9, $a10);
+		return $finder->findPathXYZ($e, $x, $y, $z, $rad);
+	}
+
 	public function getBlockWithoutVector($x, $y, $z, $positionfy = true){
 		$b = $this->level->getBlock((int)$x, (int)$y, (int)$z);
 		return BlockAPI::get($b[0], $b[1], $positionfy ? new Position($x, $y, $z, $this) : false);
