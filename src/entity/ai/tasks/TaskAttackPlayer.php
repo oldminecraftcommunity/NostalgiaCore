@@ -41,7 +41,7 @@ class TaskAttackPlayer extends TaskBase
 		$dist = ($xDiff*$xDiff + $yDiff*$yDiff + $zDiff*$zDiff);
 		if($dist <= $v1){
 			if($this->attackCounter <= 0){
-				 $this->attackCounter = $e->attackEntity($t, sqrt($dist)) ? 20 : 0;
+				 $this->attackCounter = $e->attackEntity($t, sqrt($dist)) ? $e->getAttackTime() : 0;
 			}
 		}
 		

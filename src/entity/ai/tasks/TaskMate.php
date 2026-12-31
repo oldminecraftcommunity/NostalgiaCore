@@ -52,7 +52,11 @@ class TaskMate extends TaskBase
 		
 		$ai->entity->resetInLove();
 		$entpar2->resetInLove();
-		$baby->setAge(-24000);
+		if($baby instanceof Animal){
+			$ai->entity->setAge(6000);
+			$entpar2->setAge(6000);
+			$baby->setAge(-24000);
+		}
 	}
 	
 	public function findMate(EntityAI $ai){

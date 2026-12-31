@@ -11,6 +11,21 @@ class Monster extends PathfinderMob{
 		return 2;
 	}
 	
+	public function getAttackTime(){
+		return 20;
+	}
+	
+	public function harm($dmg, $cause = "generic", $force = false){
+		$ret = parent::harm($dmg, $cause, $force);
+		if($ret && is_numeric($cause)){
+			$a2 = $this->server->api->entity->get($cause);
+			if($a2 instanceof Entity && $a2->eid != $this->eid && $a2->eid != $this->rider && $a2->eid != $this->riding){
+				$this->target = $a2;
+			}
+		}
+		return $ret;
+	}
+	
 	public function getCreatureBaseType(){
 		return 1;
 	}

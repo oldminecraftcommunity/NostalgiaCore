@@ -86,12 +86,17 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 			--$this->loveTimeout;
 		}
 		
-		$age = $this->getAge() + 1; //100 - fast. debug, 1 - normal
-		if($age >= 0 && $this->isBaby()){
-			$this->setAge($age);
-			$this->updateMetadata();
+		$age = $this->getAge();
+		if($age >= 0){
+			if($age != 0){
+				$this->setAge($age - 1);
+			}
 		}else{
-			$this->setAge($age);
+			$newAge = $age + 1;
+			$this->setAge($newAge);
+			if($newAge >= 0){
+				$this->updateMetadata();
+			}
 		}
 		if($this->isInLove() && !isset($this->level->entitiesInLove[$this->eid])){
 			$this->level->entitiesInLove[$this->eid] = true;
