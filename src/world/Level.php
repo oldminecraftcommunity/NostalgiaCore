@@ -56,7 +56,13 @@ class Level{
 		SNOW_LAYER => true,
 		ICE => true,
 		RED_MUSHROOM => true,
-		BROWN_MUSHROOM => true
+		BROWN_MUSHROOM => true,
+		TORCH => true,
+		TALL_GRASS => true,
+		DEAD_BUSH => true,
+		DANDELION => true,
+		ROSE => true,
+		SNOW_BLOCK => true
 	];
 	
 	public function __construct(PMFLevel $level, Config $entities, Config $tiles, Config $blockUpdates, $name){
@@ -948,6 +954,36 @@ class Level{
 	 * @param int $y
 	 * @param int $z
 	 */
+	public function getSeenPercent(Vector3 $a2, AxisAlignedBB $a3){
+		//Ported from Level::getSeenPercent (MCPE 0.8.1)
+		$v3 = 0;
+		$v7 = 0.0;
+		$v8 = 0;
+		$v9 = $a3->maxY - $a3->minY;
+		$v10 = ($v9 + $v9) + 1.0;
+		$v11 = ($a3->maxZ - $a3->minZ) + ($a3->maxZ - $a3->minZ);
+		$v12 = 1.0 / (($a3->maxX - $a3->minX) + ($a3->maxX - $a3->minX) + 1.0);
+		$v13 = 1.0 / $v10;
+		do{
+			$v15 = 0.0;
+			do{
+				$v14 = 0.0;
+				do{
+					++$v3;
+					$start = new Vector3($a3->minX + ($a3->maxX - $a3->minX) * $v7, $a3->minY + ($a3->maxY - $a3->minY) * $v15, $a3->minZ + ($a3->maxZ - $a3->minZ) * $v14);
+					$a1 = $this->rayTraceBlocks($start, $a2);
+					$v14 += 1.0 / ($v11 + 1.0);
+					if($a1 === null){
+						++$v8;
+					}
+				}while($v14 <= 1.0);
+				$v15 += $v13;
+			}while($v15 <= 1.0);
+			$v7 += $v12;
+		}while($v7 <= 1.0);
+		return $v8 / $v3;
+	}
+	
 	public function getRawBrightness($x, $y, $z, $recursive = true){
 		if($recursive){
 			$v9 = $this->level->getBlockID($x, $y, $z);

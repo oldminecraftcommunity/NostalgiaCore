@@ -628,7 +628,7 @@ class Entity extends Position
 		if($this->attackTimeout < 0) $this->attackTimeout = 0;
 		
 		if($this->isPlayer() && $this->player->spawned === true && $this->player->blocked !== true && !$this->dead){
-			$myBB = $this->boundingBox->grow(1, 0.5, 1);
+			$myBB = $this->boundingBox->grow(1, 0, 1);
 			foreach($this->server->api->entity->getRadius($this, 2, false) as $item){
 				if($item->class === ENTITY_ITEM && !$item->closed && $item->spawntime > 0 && $item->delayBeforePickup <= 0){
 					if($item->boundingBox->intersectsWith($myBB)){ 
@@ -651,11 +651,6 @@ class Entity extends Position
 				}
 			}
 			unset($myBB);
-		} elseif($this->class === ENTITY_ITEM){
-			if(($time - $this->spawntime) >= 300){
-				$this->close(); // Despawn timer
-				return false;
-			}
 		} elseif($this->class === ENTITY_OBJECT and $this->type === OBJECT_SNOWBALL){
 			if(($time - $this->spawntime) >= 60){
 				$this->close();
@@ -670,6 +665,12 @@ class Entity extends Position
 		}
 		
 		$this->handleWaterMovement();
+		if($this->inWater && $this->riding != 0){
+			$ridden = $this->level->entityList[$this->riding] ?? false;
+			if($ridden instanceof Living && !$ridden->isPlayer()){
+				$this->setRiding(null);
+			}
+		}
 		$this->tickFire();
 		
 		if($this->isInVoid()){

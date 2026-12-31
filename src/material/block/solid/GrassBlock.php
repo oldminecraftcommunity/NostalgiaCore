@@ -41,20 +41,30 @@ class GrassBlock extends SolidBlock{
 		}
 	}
 	public static function onRandomTick(Level $level, $x, $y, $z){
-		if(!StaticBlock::getIsTransparent($level->level->getBlockID($x, $y + 1, $z)) && mt_rand(0, 2) == 1){
-			$level->fastSetBlockUpdate($x, $y, $z, DIRT, 0);
-		}else{
-			//for($cnt = 0; $cnt < 4; ++$cnt){
-			$x = $x + mt_rand(0, 2) - 1;
-			$y = $y + mt_rand(0, 4) - 3;
-			$z = $z + mt_rand(0, 2) - 1;
-			
-			$blockUp = $level->level->getBlockID($x, $y + 1, $z);
-			if(StaticBlock::getIsTransparent($blockUp) && !StaticBlock::getIsLiquid($blockUp) && !($blockUp == FARMLAND) && $level->level->getBlockID($x, $y, $z) === DIRT){
-				$level->fastSetBlockUpdate($x, $y, $z, GRASS, 0);
+		//Ported from GrassTile::tick (MCPE 0.8.1)
+		if($level->getRawBrightness($x, $y + 1, $z) <= 3){
+			$v10 = $level->getMaterial($x, $y + 1, $z);
+			if($v10->blocksLight){
+				if(($level->random->genRandInt() & 3) != 0){
+					return;
+				}
+				$level->fastSetBlockUpdate($x, $y, $z, DIRT, 0);
+				return;
 			}
-				
-			//}
+		}elseif($level->getRawBrightness($x, $y + 1, $z) > 8){
+			$xr = $x + $level->random->nextInt(3) - 1;
+			$yr = $y + $level->random->nextInt(5);
+			$v13 = $yr - 3;
+			$zr = $z + $level->random->nextInt(3) - 1;
+			if($level->level->getBlockID($xr, $yr - 3, $zr) === DIRT){
+				$v14 = $yr - 2;
+				if($level->getRawBrightness($xr, $v14, $zr) > 3){
+					$v15 = $level->getMaterial($xr, $v14, $zr);
+					if(!$v15->blocksLight){
+						$level->fastSetBlockUpdate($xr, $v13, $zr, GRASS, 0);
+					}
+				}
+			}
 		}
 	}
 

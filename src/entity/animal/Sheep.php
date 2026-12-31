@@ -89,22 +89,34 @@ class Sheep extends Animal{
 			if($slot->getID() === SHEARS){
 				if(!$this->isSheared() && !$this->isBaby()){
 					$this->setSheared(1);
-					$speedX = (lcg_value() * 0.2 - 0.1) + (lcg_value() - lcg_value()) * 0.1;
-					$speedZ = (lcg_value() * 0.2 - 0.1) + (lcg_value() - lcg_value()) * 0.1;
-					$speedY =  0.2 + (lcg_value()) * 0.05;
-					$this->server->api->entity->dropRawPos($this->level, $this->x, $this->y + 1, $this->z, BlockAPI::getItem(WOOL, $this->getColor(), mt_rand(1, 3)), $speedX, $speedY, $speedZ);
-					$slot->hurtAndBreak(1, $e->player);
+					$count = $this->random->nextInt(3);
+					for($i = 0; $i <= $count; ++$i){
+						$v10 = $this->server->api->entity->dropRawPos(
+							$this->level,
+							$this->x,
+							$this->y + 1.0,
+							$this->z,
+							BlockAPI::getItem(WOOL, $this->getColor(), 1),
+							$this->random->nextFloat() * 0.2 - 0.1,
+							0.2,
+							$this->random->nextFloat() * 0.2 - 0.1
+						);
+						if($v10 instanceof Entity){
+							$v10->speedY += $this->random->nextFloat() * 0.05;
+							$v10->speedX += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+							$v10->speedZ += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+						}
+					}
+					if(($e->player->gamemode & 0x01) === 0){
+						$slot->hurtAndBreak(1, $e->player);
+					}
 				}
 				return true;
-			}elseif($slot->getID() === DYE){
-				$this->setColor($this->switchColorMeta($slot->getMetadata()));
-				
-				$e->player->consumeSingleItem();
 			}
 		}
 		return parent::interactWith($e, $action);
 	}
-	
+
 	public function getMetadata(){
 		$d = parent::getMetadata();
 		if(!isset($this->data["Sheared"])){

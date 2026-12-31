@@ -21,7 +21,8 @@ class IceBlock extends TransparentBlock{
 	}
 	
 	public function onBreak(Item $item, Player $player){
-		if(($player->gamemode & 0x01) === 0){
+		$v9 = $this->level->getMaterial($this->x, $this->y - 1, $this->z);
+		if($v9->blocksMotion || $v9->isLiquid){
 			$this->level->setBlock($this, new WaterBlock(), true, false, true);
 			ServerAPI::request()->api->block->scheduleBlockUpdate(clone $this, 10, BLOCK_UPDATE_NORMAL);
 		}else{
@@ -32,7 +33,7 @@ class IceBlock extends TransparentBlock{
 
 	public static function onRandomTick(Level $level, $x, $y, $z){
 		if($level->level->getBlockLight($x, $y, $z) > 11 - StaticBlock::$lightBlock[ICE]){
-			$level->fastSetBlockUpdate($x, $y, $z, STILL_WATER, true);
+			$level->fastSetBlockUpdate($x, $y, $z, STILL_WATER, 0, true);
 		}
 	}
 

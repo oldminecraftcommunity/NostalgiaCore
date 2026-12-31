@@ -24,14 +24,13 @@ class TaskEatTileGoal extends TaskBase
 
 		if (--$this->selfCounter == 4)
 		{
-			$id = $ai->entity->level->level->getBlockID((int)$ai->entity->x, (int)$ai->entity->y, (int)$ai->entity->z);
-			$idb = $ai->entity->level->level->getBlockID((int)$ai->entity->x, (int)$ai->entity->y - 1, (int)$ai->entity->z);
-			if($id === TALL_GRASS){
-				$ai->entity->level->fastSetBlockUpdate((int)$ai->entity->x, (int)$ai->entity->y, (int)$ai->entity->z, AIR, 0);
-				$ai->entity->eatGrass();
-				
-			}elseif($idb === GRASS){
-				$ai->entity->level->fastSetBlockUpdate((int)$ai->entity->x, (int)$ai->entity->y - 1, (int)$ai->entity->z, DIRT, 0);
+			//Ported from EatTileGoal::tick (MCPE 0.8.1)
+			$v4 = (int) floor($ai->entity->x);
+			$v5 = (int) floor($ai->entity->y) - 1;
+			$v6 = (int) floor($ai->entity->z);
+			$v7 = $ai->entity->level->level->getBlockID($v4, $v5, $v6);
+			if($v7 === GRASS){
+				$ai->entity->level->fastSetBlockUpdate($v4, $v5, $v6, DIRT, 0, true);
 				$ai->entity->eatGrass();
 			}
 		}
@@ -40,12 +39,19 @@ class TaskEatTileGoal extends TaskBase
 	public function canBeExecuted(EntityAI $ai)
 	{
 		if($ai->isStarted("TaskRandomWalk") || $ai->isStarted("TaskEatTileGoal")) return false;
-		if(mt_rand(0, ($ai->entity instanceof Ageable && $ai->entity->isBaby()) ? 50 : 1000) == 0){
-			$idm = $ai->entity->level->level->getBlock($ai->entity->x, $ai->entity->y, $ai->entity->z);
-			$idb = $ai->entity->level->level->getBlockID($ai->entity->x, $ai->entity->y - 1, $ai->entity->z);
-			return ($idm[0] === TALL_GRASS && $idm[1] === 1) || $idb === GRASS;
+		$v4 = ($ai->entity instanceof Ageable && $ai->entity->isBaby()) ? 50 : 1000;
+		if(mt_rand(0, $v4 - 1) != 0) return false;
+		$v6 = (int) floor($ai->entity->x);
+		$v7 = (int) floor($ai->entity->y);
+		$v8 = (int) floor($ai->entity->z);
+		$idm = $ai->entity->level->level->getBlock($v6, $v7, $v8);
+		if($idm[0] !== TALL_GRASS){
+			return $ai->entity->level->level->getBlockID($v6, $v7 - 1, $v8) === GRASS;
 		}
-		return false;
+		if($idm[1] != 1){
+			return $ai->entity->level->level->getBlockID($v6, $v7 - 1, $v8) === GRASS;
+		}
+		return true;
 	}
 
 }

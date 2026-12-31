@@ -26,6 +26,18 @@ class TNTBlock extends SolidBlock{
 			);
 			$e = ServerAPI::request()->api->entity->add($level, ENTITY_OBJECT, OBJECT_PRIMEDTNT, $data);
 			ServerAPI::request()->api->entity->spawnToAll($e);
+			return $e;
+		}
+		return null;
+	}
+	
+	public static function wasExploded(Level $level, $x, $y, $z){
+		//Ported from TntTile::wasExploded (MCPE 0.8.1)
+		$e = self::destroy($level, $x, $y, $z, 1);
+		if($e instanceof Entity){
+			$v8 = intdiv(80, 4);
+			$e->data["fuse"] = mt_rand(0, $v8 - 1) + intdiv(80, 8);
+			$e->updateMetadata();
 		}
 	}
 	

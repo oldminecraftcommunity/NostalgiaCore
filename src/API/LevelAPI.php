@@ -74,6 +74,8 @@ class LevelAPI{
 					"meta" => $entity["Item"]["Damage"],
 					"stack" => $entity["Item"]["Count"],
 					"itemID" => $entity["Item"]["id"],
+					"Health" => $entity["Health"] ?? 5,
+					"Age" => $entity["Age"] ?? 0,
 					"x" => $entity["Pos"][0],
 					"y" => $entity["Pos"][1],
 					"z" => $entity["Pos"][2],

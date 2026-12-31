@@ -311,7 +311,7 @@ class EntityAPI{
 	
 	public function dropRawPos(Level $level, $x, $y, $z, $item, $speedX, $speedY, $speedZ){
 		if($item->getID() === AIR or $item->count <= 0){
-			return;
+			return null;
 		}
 		$data = [
 			"x" => $x,
@@ -324,16 +324,19 @@ class EntityAPI{
 			"item" => $item,
 			"itemID" => $item->getID()
 		];
-		
+		$last = null;
 		if($this->server->api->handle("item.drop", $data) !== false){
 			for($count = $item->count; $count > 0;){
 				$item->count = min($item->getMaxStackSize(), $count);
 				$count -= $item->count;
 				$e = $this->add($level, ENTITY_ITEM, ENTITY_ITEM_TYPE, $data);
+				$e->delayBeforePickup = 10;
 				$this->spawnToAll($e);
 				$this->server->api->handle("entity.motion", $e);
+				$last = $e;
 			}
 		}
+		return $last;
 	}
 	
 	public function drop(Position $pos, Item $item, $pickupDelay = 10){

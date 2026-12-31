@@ -17,16 +17,9 @@ class CobwebBlock extends FlowableBlock{
 	}
 	
 	public function getDrops(Item $item, Player $player){
-		if ($item->isSword()){
-			return [
-				[STRING, 0, 1],
-			];
-		}
-		elseif ($item->isShears()){
-			return [
-				array(COBWEB, 0, 1),
-			];
-		}
+		return [
+			[STRING, 0, 1],
+		];
 	}
 	
 	public static function onEntityCollidedWithBlock(Level $level, $x, $y, $z, Entity $entity){

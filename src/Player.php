@@ -93,6 +93,7 @@ class Player{
 	private $eid = false;
 	private $startAction = false;
 	public $isSleeping = false;
+	public $foodData;
 	public $item = null;
 	public $useItemDuration = 0;
 	public $sleepingTime = 0;
@@ -217,6 +218,7 @@ class Player{
 		$this->slot = 0;
 		$this->hotbar = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 		$this->packetStats = [0, 0];
+		$this->foodData = new SimpleFoodData();
 		
 		$this->buffer = new RakNetPacket(RakNetInfo::DATA_PACKET_0);
 		$this->buffer->data = [];
@@ -2119,6 +2121,18 @@ class Player{
 	}
 	
 	public function entityTick(){
+		if($this->entity instanceof Entity && $this->entity->riding != 0 && $this->isSneaking){
+			//Player::rideTick: sneaking dismounts
+			$this->entity->setRiding(null);
+			$this->isSneaking = false;
+			if($this->entity->crouched){
+				$this->entity->crouched = false;
+				$this->entity->updateMetadata();
+			}
+		}
+		if($this->foodData instanceof SimpleFoodData){
+			$this->foodData->tick($this);
+		}
 		if($this->item !== null){
 			--$this->useItemDuration;
 			$held = $this->getHeldItem();
@@ -3294,17 +3308,21 @@ class Player{
 				if($this->spawned === false){
 					break;
 				}
-				$this->isJumping = $packet->isJumping;
-				$this->isSneaking = $packet->isSneaking;
-				$this->entity->moveForward = $packet->moveForward;
-				$this->entity->moveStrafing = $packet->moveStrafe;
-				
+				//ServerPlayer::setPlayerInput: only riding players send this packet in vanilla 0.8.1
 				if($this->entity->riding != 0){
 					$e = $this->entity->level->entityList[$this->entity->riding] ?? false;
 					if($e === false) {
 						ConsoleAPI::warn("Player is riding on entity that doesnt exist in world! ({$this->iusername}, {$this->entity->riding})");
 						$this->entity->setRiding(null);
 						break;
+					}
+					if($packet->moveStrafe >= -1.0 && $packet->moveStrafe <= 1.0) $this->entity->moveStrafing = $packet->moveStrafe;
+					if($packet->moveForward >= -1.0 && $packet->moveForward <= 1.0) $this->entity->moveForward = $packet->moveForward;
+					$this->isJumping = $packet->isJumping;
+					$this->isSneaking = $packet->isSneaking;
+					if($this->entity->crouched !== (bool) $this->isSneaking){
+						$this->entity->crouched = (bool) $this->isSneaking;
+						$this->entity->updateMetadata();
 					}
 				}
 				

@@ -16,12 +16,24 @@ class TallGrassBlock extends FlowableBlock{
 		$this->material = Material::$replaceable_plant;
 	}
 
+	public static function canSurvive(Level $level, $x, $y, $z){
+		if($level->getRawBrightness($x, $y, $z) <= 7 || !$level->canSeeSky($x, $y, $z)) return false;
+		$below = $level->level->getBlockID($x, $y - 1, $z);
+		return $below === GRASS || $below === DIRT || $below === FARMLAND;
+	}
+
+	public static function checkAlive(Level $level, $x, $y, $z){
+		if(self::canSurvive($level, $x, $y, $z)) return;
+		if(mt_rand(0, 7) === 0) ServerAPI::request()->api->entity->drop(new Position($x + 0.5, $y, $z + 0.5, $level), BlockAPI::getItem(SEEDS, 0, 1));
+		$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
+	}
+	
+	public static function onRandomTick(Level $level, $x, $y, $z){
+		self::checkAlive($level, $x, $y, $z);
+	}
+	
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
-		$downID = $level->level->getBlockID($x, $y - 1, $z);
-		if(StaticBlock::getIsTransparent($downID) && $downID !== FARMLAND){ //Replace with common break method
-			if(Utils::chance(15)) ServerAPI::request()->api->entity->drop(new Position($x+0.5, $y, $z+0.5, $level), BlockAPI::getItem(WHEAT_SEEDS));
-			$level->fastSetBlockUpdate($x, $y, $z, 0, 0);
-		}
+		self::checkAlive($level, $x, $y, $z);
 	}
 	
 	public static function getAABB(Level $level, $x, $y, $z){
@@ -31,7 +43,7 @@ class TallGrassBlock extends FlowableBlock{
 	public function getDrops(Item $item, Player $player){
 		$drops = array();
 		if($item->isShears()) $drops[] = array($this->id, $this->meta & 0x03, 1);
-		elseif(Utils::chance(15)) $drops[] = array(WHEAT_SEEDS, 0, 1);
+		elseif(mt_rand(0, 7) === 0) $drops[] = array(SEEDS, 0, 1);
 		return $drops;
 	}
 	

@@ -24,12 +24,24 @@ class CyanFlowerBlock extends FlowableBlock{
 	}
 
 
+	public static function canSurvive(Level $level, $x, $y, $z){
+		if($level->getRawBrightness($x, $y, $z) <= 7 || !$level->canSeeSky($x, $y, $z)) return false;
+		$below = $level->level->getBlockID($x, $y - 1, $z);
+		return $below === GRASS || $below === DIRT || $below === FARMLAND;
+	}
+
+	public static function checkAlive(Level $level, $x, $y, $z){
+		if(self::canSurvive($level, $x, $y, $z)) return;
+		ServerAPI::request()->api->entity->drop(new Position($x + 0.5, $y, $z + 0.5, $level), BlockAPI::getItem(CYAN_FLOWER, 0, 1));
+		$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
+	}
+	
+	public static function onRandomTick(Level $level, $x, $y, $z){
+		self::checkAlive($level, $x, $y, $z);
+	}
+	
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
-		$downId = $level->level->getBlockID($x, $y - 1, $z);
-		if(StaticBlock::getIsTransparent($downId) and $downId !== FARMLAND){ //Replace with common break method
-			ServerAPI::request()->api->entity->drop(new Position($x+0.5, $y, $z+0.5, $level), BlockAPI::getItem(CYAN_FLOWER));
-			$level->fastSetBlockUpdate($x, $y, $z, 0, 0);
-		}
+		self::checkAlive($level, $x, $y, $z);
 	}
 
 	
