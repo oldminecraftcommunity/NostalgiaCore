@@ -67,6 +67,7 @@ class GenericBlock extends Block{
 					"y" => $y,
 					"z" => $z + 0.5,
 					"Tile" => $id,
+					"Data" => $meta,
 				);
 				$server = ServerAPI::request();
 				$e = $server->api->entity->add($level, ENTITY_FALLING, FALLING_SAND, $data);

@@ -29,17 +29,18 @@ class TaskAttackPlayer extends TaskBase
 		$ai->mobController->setLookPosition($ai->entity->target->x, $ai->entity->target->y + 0.12, $ai->entity->target->z, 10, $ai->entity->getVerticalFaceSpeed());
 		
 		--$this->attackCounter;
-		$v1 = $ai->entity->width * $ai->entity->width * 4;
-		if($ai->entity instanceof Creeper){
-			$v1 = 9;
-		}
 		$e = $ai->entity;
 		$t = $e->target;
 		$xDiff = ($t->x - $e->x);
 		$yDiff = ($t->y - $e->y);
 		$zDiff = ($t->z - $e->z);
 		$dist = ($xDiff*$xDiff + $yDiff*$yDiff + $zDiff*$zDiff);
-		if($dist <= $v1){
+		if($e instanceof Creeper){
+			$v1 = 9;
+		}else{
+			$v1 = 4;
+		}
+		if($dist <= $v1 && $ai->canSee($t)){
 			if($this->attackCounter <= 0){
 				 $this->attackCounter = $e->attackEntity($t, sqrt($dist)) ? $e->getAttackTime() : 0;
 			}
@@ -72,10 +73,10 @@ class TaskAttackPlayer extends TaskBase
 			}
 		}
 		
-		$closestTarget = $e->closestPlayerToAttackDist <= $this->rangeSquared ? $e->level->entityList[$e->closestPlayerToAttackEID] : null;
+		$closestTarget = $e->findAttackTarget();
 		
 		if($closestTarget != null){
-			$e->target = $closestTarget; //TODO dont save entity object ?
+			$e->target = $closestTarget;
 			return true;
 		}
 		return false;

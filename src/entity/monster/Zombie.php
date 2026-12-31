@@ -12,41 +12,29 @@ class Zombie extends Monster{
 		$this->ai->addTask(new TaskLookAround());
 		$this->ai->addTask(new TaskSwimming());
 		$this->ai->addTask(new TaskAttackPlayer(1.0, 16));
+		$this->ai->addTask(new TaskBreakDoor());
 	}
 	
 	public function getArmorValue(){
 		return 2;
 	}
 	
+	public $skyCheckCounter = 0;
 	public function updateBurning(){
-		if($this->fire > 0 || !$this->level->isDay() || $this->inWater){
-			return false;
-		}
-		//bad fix for burning in water
-		[$block, $meta] = $this->level->level->getBlock((int)$this->x, (int)$this->y, (int)$this->z);
-		if($block == WATER || $block == STILL_WATER){
-			$v16 = ((int)$this->y + 1) - LiquidBlock::getPercentAir($meta);
-			if($this->boundingBox->intersectsWith(new AxisAlignedBB((int)$this->x, (int)$this->y, (int)$this->z, (int)$this->x + 1, $v16, (int)$this->z + 1))){
-				return false;
+		++$this->skyCheckCounter;
+		if(($this->skyCheckCounter & 1) != 0 && $this->level->isDay() && !$this->isBaby()){
+			if($this->getBrightness(1.0) > 0.5){
+				if(!$this->isOnFire()){
+					$x = (int) floor($this->x);
+					$y = (int) floor($this->y);
+					$z = (int) floor($this->z);
+					if($this->level->canSeeSky($x, $y, $z)){
+						$this->setOnFire(8);
+					}
+				}
 			}
 		}
-		
-		for($y = (int)$this->y; $y < 129; $y++){
-			$block = $this->level->level->getBlockID(floor($this->x), $y, floor($this->z));
-			if(StaticBlock::getIsSolid($block)){
-				return false;
-			}
-		}
-		if($block === AIR){
-			$oldFire = $this->fire;
-			$this->fire = 160; //Value from 0.8.1
-			if(($oldFire > 0 && $this->fire <= 0) || ($oldFire <= 0 && $this->fire > 0)){
-				$this->updateMetadata(); //TODO rewrite metadata
-			}
-			return true;
-		}else{
-			return false;
-		}
+		return false;
 	}
 	
 	public function getAttackDamage(){
@@ -60,7 +48,7 @@ class Zombie extends Monster{
 	
 	public function getDrops(){
 		$drops = [];
-		if(($this->random->nextInt() & 3) == 0){
+		if(($this->random->gen() & 3) == 0){
 			$drops[] = [FEATHER, 0, 1];
 		}
 		if($this->random->nextInt(40) == 0){

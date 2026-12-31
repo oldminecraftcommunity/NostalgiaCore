@@ -30,6 +30,14 @@ class Monster extends PathfinderMob{
 		return 1;
 	}
 	
+	public function findAttackTarget(){
+		$np = $this->level->getNearestPlayer($this->x, $this->y, $this->z, 16.0);
+		if(!$np || !($np->entity instanceof Entity) || !$this->canSee($np->entity)){
+			return null;
+		}
+		return $np->entity;
+	}
+	
 	public function isDarkEnoughToSpawn(){
 		$x = (int) floor($this->x);
 		$y = (int) floor($this->boundingBox->minY);

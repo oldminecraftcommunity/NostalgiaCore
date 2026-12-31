@@ -114,10 +114,10 @@ class TaskRangedAttack extends \TaskBase
 			}
 		}
 
-		$closestTarget = $e->closestPlayerToAttackDist <= $this->rangeSquared ? $e->level->entityList[$e->closestPlayerToAttackEID] : null;
+		$closestTarget = $e->findAttackTarget();
 		
 		if($closestTarget != null){
-			$e->target = $closestTarget; //TODO dont save entity object ?
+			$e->target = $closestTarget;
 			return true;
 		}
 		return false;

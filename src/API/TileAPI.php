@@ -75,7 +75,8 @@ class TileAPI{
 
 	public function add(Level $level, $class, $x, $y, $z, $data = []){
 		$id = $this->tCnt++;
-		$this->tiles[$id] = new Tile($level, $id, $class, $x, $y, $z, $data);
+		$cl = $class === TILE_NETHER_REACTOR ? "NetherReactorTile" : "Tile";
+		$this->tiles[$id] = new $cl($level, $id, $class, $x, $y, $z, $data);
 		$this->spawnToAll($this->tiles[$id]);
 		return $this->tiles[$id];
 	}

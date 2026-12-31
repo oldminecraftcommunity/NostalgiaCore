@@ -42,7 +42,7 @@ class PrimedTNT extends Entity{
 		
 		$this->speedY -= 0.04;
 		$this->move($this->speedX, $this->speedY, $this->speedZ);
-		$this->speedX *- 0.98;
+		$this->speedX *= 0.98;
 		$this->speedY *= 0.98;
 		$this->speedZ *= 0.98;
 		
@@ -53,9 +53,7 @@ class PrimedTNT extends Entity{
 			$this->speedY *= -0.5;
 		}
 		
-		$tickDiff = ($now - $this->lastUpdate) / 0.05;
-		
-		$this->data["fuse"] -= $tickDiff;
+		--$this->data["fuse"];
 		$this->updateMetadata();
 		if($this->data["fuse"] <= 0){
 			$this->close();

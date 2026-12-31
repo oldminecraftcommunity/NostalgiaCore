@@ -91,6 +91,22 @@ class DoorBlock extends TransparentBlock{
 		return [$aabb->offset($x, $y, $z)];
 	}
 	
+	public static function isOpen(Level $level, $x, $y, $z){
+		return ((self::getCompositeData($level, $x, $y, $z) >> 2) & 1) != 0;
+	}
+	
+	public static function setOpen(Level $level, $x, $y, $z, $open){
+		$data = self::getCompositeData($level, $x, $y, $z);
+		if((($data >> 2) & 1) != $open){
+			$ndata = ($data & 7) ^ 4;
+			if(($data & 8) == 0){
+				$level->fastSetBlockUpdateMeta($x, $y, $z, $ndata, true);
+			}else{
+				$level->fastSetBlockUpdateMeta($x, $y - 1, $z, $ndata, true);
+			}
+		}
+	}
+	
 	public static function getCompositeData(Level $level, $x, $y, $z){
 		$myMeta = $level->level->getBlockDamage($x, $y, $z);
 		

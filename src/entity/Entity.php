@@ -583,6 +583,13 @@ class Entity extends Position
 		return $this->level->rayTraceBlocks(new Vector3($this->x, $this->y + $this->getEyeHeight(), $this->z), new Vector3($e->x, $e->y + $e->getEyeHeight(), $e->z)) == null;
 	}
 	
+	public function getBrightness($a2 = 1.0){
+		$x = (int) floor($this->x);
+		$y = (int) floor(($this->y - $this->getRidingHeight()) + ($this->boundingBox->maxY - $this->boundingBox->minY) * 0.66);
+		$z = (int) floor($this->z);
+		return $this->level->getBrightness($x, $y, $z);
+	}
+	
 	/**
 	 * Can entity be collided with or not
 	 * @return boolean

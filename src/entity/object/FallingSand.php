@@ -9,6 +9,16 @@ class FallingSand extends Entity{
 	public function __construct($level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
 		$this->field_FC = true;
+		if(!isset($this->data["Tile"])){
+			$this->data["Tile"] = 0;
+		}
+		if(!isset($this->data["Data"])){
+			$this->data["Data"] = 0;
+		}
+		if(!isset($this->data["Time"])){
+			$this->data["Time"] = 0;
+		}
+		$this->fallTime = $this->data["Time"];
 		$this->setHealth(PHP_INT_MAX, "generic", allowHarm: false);
 		$this->height = 0.98;
 		$this->width = 0.98;
@@ -33,7 +43,7 @@ class FallingSand extends Entity{
 			$pk->speedX = $this->speedX;
 			$pk->speedY = $this->speedY;
 			$pk->speedZ = $this->speedZ;
-			$pk->did = -$this->data["Tile"];
+			$pk->did = -($this->data["Tile"] | ($this->data["Data"] << 16));
 			$player->entityQueueDataPacket($pk);
 			$this->sendLinkPackets($player);
 			return true;
@@ -41,55 +51,56 @@ class FallingSand extends Entity{
 		return false;
 	}
 	
+	public function createSaveData(){
+		$data = parent::createSaveData();
+		$data["Tile"] = $this->data["Tile"];
+		$data["Data"] = $this->data["Data"];
+		$data["Time"] = $this->fallTime;
+		return $data;
+	}
+	
 	public function update($now){
 		if($this->closed) return;
 		
-		if( $this->data["Tile"] == AIR) {
+		if($this->data["Tile"] == AIR) {
 			$this->close();
 			return;
 		}
-		//$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
-		if($this->fallTime == 0){
-			$x = floor($this->x);
-			$y = floor($this->y);
-			$z = floor($this->z);
+		
+		$this->speedY -= 0.04;
+		$this->lastX = $this->x;
+		$this->lastY = $this->y;
+		$this->lastZ = $this->z;
+		++$this->fallTime;
+		$this->move($this->speedX, $this->speedY, $this->speedZ);
+		$this->speedX *= 0.98;
+		$this->speedY *= 0.98;
+		$this->speedZ *= 0.98;
+		
+		$x = (int) floor($this->x);
+		$y = (int) floor($this->y);
+		$z = (int) floor($this->z);
+		
+		if($this->fallTime == 1){
 			if($this->level->level->getBlockID($x, $y, $z) != $this->data["Tile"]){
 				$this->close();
 				return;
 			}
 			$this->level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
 		}
-		
-		$this->lastX = $this->x;
-		$this->lastY = $this->y;
-		$this->lastZ = $this->z;
-		++$this->fallTime;
-		$this->speedY -= 0.04;
-		$this->move($this->speedX, $this->speedY, $this->speedZ);
-		
-		$this->speedX *= 0.98;
-		$this->speedY *= 0.98;
-		$this->speedZ *= 0.98;
-		
-		$x = floor($this->x);
-		$y = floor($this->y);
-		$z = floor($this->z);
-		
-		if(($blockAt = $this->level->level->getBlockID($x, $y, $z)) != 0){
-			//TODO vanilla-like checking?
-			if(StaticBlock::getIsTransparent($blockAt) && !StaticBlock::getIsLiquid($blockAt)){
-				$this->close();
-				ServerAPI::request()->api->entity->drop($this, BlockAPI::getItem($this->data["Tile"], 0, 1)); //TODO add metadata
-				return;
-			}
-		}
 		if($this->onGround){
 			$this->speedX *= 0.7;
 			$this->speedZ *= 0.7;
 			$this->speedY *= -0.5;
 			$this->close();
-			//TODO vanilla-like checking?
-			$this->level->fastSetBlockUpdate($x, $y, $z, $this->data["Tile"], 0, true); //TODO add metadata
+			$blockAt = $this->level->level->getBlockID($x, $y, $z);
+			if(!($blockAt == 0 || StaticBlock::getIsReplaceable($blockAt))){
+				ServerAPI::request()->api->entity->drop(new Position($this->x, $this->y, $this->z, $this->level), BlockAPI::getItem($this->data["Tile"], $this->data["Data"], 1));
+				return;
+			}
+			$this->level->fastSetBlockUpdate($x, $y, $z, $this->data["Tile"], $this->data["Data"], true);
+		}elseif($this->fallTime > 100){
+			$this->close();
 		}
 	}
 }

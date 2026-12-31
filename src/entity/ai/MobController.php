@@ -30,6 +30,7 @@ class MobController
 	public $isLooking = false;
 	
 	public $headYawIsYaw = false;
+	public $avoidSun = false;
 	
 	public function __construct($e){
 		$this->entity = $e;
@@ -45,6 +46,12 @@ class MobController
 		$this->jumping = $b;
 	}
 	
+	public function setAvoidSun($b){
+		$this->avoidSun = (bool) $b;
+	}
+	public function getAvoidSun(){
+		return $this->avoidSun;
+	}
 	public function isRotationCompleted(){
 		return $this->finalHeadYaw === $this->entity->headYaw;
 	}

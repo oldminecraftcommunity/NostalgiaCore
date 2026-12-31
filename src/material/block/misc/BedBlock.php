@@ -78,28 +78,81 @@ class BedBlock extends TransparentBlock{
 		return null;
 	}
 	
-	public function onActivate(Item $item, Player $player){
-		if(ServerAPI::request()->api->time->getPhase($player->level) !== "night"){
-			$player->sendChat("You can only sleep at night");
-			return true;
+	public static function isHeadPiece($meta){
+		return (($meta >> 3) & 1) != 0;
+	}
+	public static function isOccupied($meta){
+		return (($meta >> 2) & 1) != 0;
+	}
+	public static function setOccupied(Level $level, $x, $y, $z, $occupied){
+		$v9 = $level->level->getBlockDamage($x, $y, $z);
+		if($occupied){
+			$v10 = $v9 | 4;
+		}else{
+			$v10 = $v9 & ~4;
 		}
-		
-		if(($this->meta & 0x08) === 0x08){ //This is the Top part of bed	
-			$b = $this;
-		}else{ //Bottom Part of Bed
-			$dir = ($this->meta & 3);
-			$o = BedBlock::HEAD_DIRECTION_OFFSETS[$dir];
-			$b = $this->level->getBlockWithoutVector($this->x + $o[0], $this->y, $this->z + $o[1]);
-			if($b->getID() != BED_BLOCK){
-				$player->sendChat("This bed is incomplete");
-				return true;
+		$level->fastSetBlockUpdateMeta($x, $y, $z, $v10, false);
+	}
+	
+	public function onActivate(Item $item, Player $player){
+		$level = $this->level;
+		$x = $this->x;
+		$y = $this->y;
+		$z = $this->z;
+		if($player->isSleeping !== false){
+			$bp = $player->bedPosition;
+			if($bp != null){
+				$v13 = 0;
+				if($bp[1] == $x) ++$v13;
+				if($bp[2] == $y) ++$v13;
+				if($bp[3] == $z) ++$v13;
+				if($v13 > 1){
+					$v15 = abs($bp[1] - $x);
+					$v16 = abs($bp[3] - $z);
+					$v17 = abs($bp[2] - $y);
+					if($v17 < $v15) $v17 = $v15;
+					if($v17 < $v16) $v17 = $v16;
+					if($v17 <= 2){
+						$player->stopSleep();
+						return true;
+					}
+				}
 			}
 		}
-
-		if($player->sleepOn($b) === false){
-			$player->sendChat("This bed is occupied");
+		
+		$v18 = $level->level->getBlockDamage($x, $y, $z);
+		if(!self::isHeadPiece($v18)){
+			$v19 = $v18 & 3;
+			$x += self::HEAD_DIRECTION_OFFSETS[$v19][0];
+			$z += self::HEAD_DIRECTION_OFFSETS[$v19][1];
+			if($level->level->getBlockID($x, $y, $z) != BED_BLOCK){
+				return true;
+			}
+			$v18 = $level->level->getBlockDamage($x, $y, $z);
 		}
-		return true;
+		if(self::isOccupied($v18)){
+			foreach($level->players as $player2){
+				if($player2->isSleeping !== false && $player2->bedPosition != null && $player2->bedPosition[1] == $x && $player2->bedPosition[2] == $y && $player2->bedPosition[3] == $z){
+					$player->sendChat("This bed is occupied");
+					return true;
+				}
+			}
+			self::setOccupied($level, $x, $y, $z, false);
+		}
+		$v26 = $player->startSleepInBed($x, $y, $z);
+		switch($v26){
+			case 0:
+				self::setOccupied($level, $x, $y, $z, true);
+				return true;
+			case 2:
+				$player->sendChat("You can only sleep at night");
+				return true;
+			case 5:
+				$player->sendChat("You may not rest now, there are monsters nearby");
+				return true;
+			default:
+				return true;
+		}
 	}
 	
 	public function place(Item $item, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){

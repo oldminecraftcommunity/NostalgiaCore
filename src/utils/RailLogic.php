@@ -9,27 +9,31 @@ class RailLogic
 	 * @var Vector3[]
 	 */
 	public $railPositions = [];
-	public $isStraight;
-	public function __construct(RailBaseBlock $rail){
-		$id = $rail->getID();
-		$meta = $rail->getMetadata();
-		$this->level = $rail->level;
-		$this->x = $rail->x;
-		$this->y = $rail->y;
-		$this->z = $rail->z;
-		$this->isStraight = $id === POWERED_RAIL;
+	public $canRotate;
+	public function __construct(Level $level, $x, $y, $z){
+		$this->level = $level;
+		$this->x = $x;
+		$this->y = $y;
+		$this->z = $z;
+		$id = $level->level->getBlockID($x, $y, $z);
+		$meta = $level->level->getBlockDamage($x, $y, $z);
+		$this->canRotate = ($id === POWERED_RAIL);
 		
 		$this->updateConnections($meta);
 	}
 	public function getRail($v){
-		if(($b = $this->level->getBlock($v)) instanceof RailBaseBlock){ //TODO git rid of getBlock
-			return new RailLogic($b);
-		}elseif(($b = $this->level->getBlockWithoutVector($v->x, $v->y + 1, $v->z)) instanceof RailBaseBlock){
-			return new RailLogic($b);
-		}elseif(($b = $this->level->getBlockWithoutVector($v->x, $v->y - 1, $v->z)) instanceof RailBaseBlock){
-			return new RailLogic($b);
+		$x = (int) $v->x;
+		$y = (int) $v->y;
+		$z = (int) $v->z;
+		if(RailBaseBlock::isRailBlock($this->level, $x, $y, $z)){
+			return new RailLogic($this->level, $x, $y, $z);
 		}
-		
+		if(RailBaseBlock::isRailBlock($this->level, $x, $y + 1, $z)){
+			return new RailLogic($this->level, $x, $y + 1, $z);
+		}
+		if(RailBaseBlock::isRailBlock($this->level, $x, $y - 1, $z)){
+			return new RailLogic($this->level, $x, $y - 1, $z);
+		}
 		return null;
 	}
 	
@@ -38,19 +42,22 @@ class RailLogic
 	}
 	
 	public function countPotentialConnections(){
-		return $this->hasRail($this->x, $this->y, $this->z - 1) + $this->hasRail($this->x, $this->y, $this->z + 1) + $this->hasRail($this->x - 1, $this->y, $this->z) + $this->hasRail($this->x + 1, $this->y, $this->z);
+		$hasRail = $this->hasRail($this->x, $this->y, $this->z - 1) ? 1 : 0;
+		if($this->hasRail($this->x, $this->y, $this->z + 1)) ++$hasRail;
+		if($this->hasRail($this->x - 1, $this->y, $this->z)) ++$hasRail;
+		if($this->hasRail($this->x + 1, $this->y, $this->z)) ++$hasRail;
+		return $hasRail;
 	}
 	
 	public function removeSoftConnections(){
-		for($ind = 0; $ind < count($this->railPositions); ++$ind){
-			$logic = $this->getRail($this->railPositions[$ind]);
-			if($logic != null && $this->connectsTo($logic)){
-				$this->railPositions[$ind] = new Vector3($logic->x, $logic->y, $logic->z);
-			}else{
-				unset($this->railPositions[$ind--]);
-				$this->railPositions = array_values($this->railPositions); //reindexing
+		$new = [];
+		foreach($this->railPositions as $railCon){
+			$logic = $this->getRail($railCon);
+			if($logic !== null && $logic->connectsTo($this)){
+				$new[] = new Vector3($logic->x, $logic->y, $logic->z);
 			}
 		}
+		$this->railPositions = $new;
 	}
 	
 	public function connectsTo(RailLogic $logic){
@@ -63,79 +70,103 @@ class RailLogic
 	}
 	
 	public function canConnectTo(RailLogic $rail){
-		return $this->connectsTo($rail) || !(count($this->railPositions) == 2);
+		return $this->connectsTo($rail) || count($this->railPositions) != 2;
 	}
 	
 	public function hasNeighborRail($x, $y, $z){
 		$logic = $this->getRail(new Vector3($x, $y, $z));
 		if($logic === null){
 			return false;
-		}else{
-			$logic->removeSoftConnections(); //i place $this here and was searching why isnt it working correctly for 2 hours
-			return $logic->canConnectTo($this);
 		}
-		
+		$logic->removeSoftConnections();
+		return $logic->canConnectTo($this);
 	}
 	
-	public function place($b, $b1){
+	public function place($v3, $v4){
 		$hasZneg = $this->hasNeighborRail($this->x, $this->y, $this->z - 1);
 		$hasZpos = $this->hasNeighborRail($this->x, $this->y, $this->z + 1);
 		$hasXneg = $this->hasNeighborRail($this->x - 1, $this->y, $this->z);
 		$hasXpos = $this->hasNeighborRail($this->x + 1, $this->y, $this->z);
-		$state = -1;
-		if(($hasZneg || $hasZpos) && !($hasXneg && $hasXpos)){
-			$state = 0;
-		}
-		if(($hasXneg || $hasXpos) && !($hasZneg && $hasZpos)){
-			$state = 1;
-		}
 		
-		if(!$this->isStraight){
-			if($hasZpos && $hasXpos && !($hasZneg && $hasXneg)) $state = 6;
-			if($hasZpos && $hasXneg && !($hasZneg && $hasXpos)) $state = 7;
-			if($hasZneg && $hasXneg && !($hasZpos && $hasXpos)) $state = 8;
-			if($hasZneg && $hasXpos && !($hasZpos && $hasXneg)) $state = 9;
+		if(!$hasZneg && !$hasZpos){
+			$v10 = ($hasXneg || $hasXpos) ? 1 : -1;
+		}else{
+			$v10 = (!$hasXneg && !$hasXpos) ? 0 : -1;
 		}
+		$v11 = null;
 		
-		if($state === -1){
-			if($hasZneg || $hasZpos) $state = 0;
-			if($hasXneg || $hasXpos) $state = 1;
-			
-			if(!$this->isStraight){
-				if($b){
-					if($hasZpos && $hasXpos) $state = 6;
-					if($hasXneg && $hasZpos) $state = 7;
-					if($hasXpos && $hasZneg) $state = 9;
-					if($hasZneg && $hasXneg) $state = 8;
-				}else{
-					if($hasZneg && $hasXneg) $state = 8;
-					if($hasXpos && $hasZneg) $state = 9;
-					if($hasXneg && $hasZpos) $state = 7;
-					if($hasZpos && $hasXpos) $state = 6;
+		if(!$this->canRotate){
+			if($hasZpos){
+				if($hasXpos){
+					if(!$hasZneg && !$hasXneg) $v11 = 6;
+				}elseif($hasXneg){
+					if(!$hasZneg) $v11 = 7;
+				}
+			}
+			if($v11 === null && $hasZneg){
+				if($hasXneg){
+					if(!$hasZpos && !$hasXpos) $v11 = 8;
+				}elseif($hasXpos && !$hasZpos){
+					$v11 = 9;
 				}
 			}
 		}
 		
-
-		if($state === 0){
-			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z - 1)) $state = 4;
-			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z + 1)) $state = 5;
-		}elseif($state === 1){
-			if(RailBaseBlock::isRailBlock($this->level, $this->x + 1, $this->y + 1, $this->z)) $state = 2;
-			if(RailBaseBlock::isRailBlock($this->level, $this->x - 1, $this->y + 1, $this->z)) $state = 3;
-		}elseif($state < 0) $state = 0;
-		
-		$this->updateConnections($state);
-		$meta = $state;
-		if($this->isStraight){
-			$meta = $this->level->level->getBlockDamage($this->x, $this->x, $this->z) & 8 | $state;
+		if($v11 === null){
+			if($v10 === -1){
+				if($hasZneg) $v10 = 0;
+				else $v10 = $hasZpos ? 0 : -1;
+				if($hasXneg || $hasXpos) $v10 = 1;
+				if(!$this->canRotate){
+					if(!$v3){
+						if($hasZneg){
+							if($hasXneg) $v10 = 8;
+							if($hasXpos) $v10 = 9;
+						}
+						if($hasZpos && $hasXneg) $v10 = 7;
+						if($hasZpos && $hasXpos) $v11 = 6;
+					}else{
+						if($hasZpos){
+							if($hasXpos) $v10 = 6;
+							if($hasXneg) $v10 = 7;
+						}
+						if(!$hasXpos){
+							if($hasZneg && $hasXneg) $v11 = 8;
+						}elseif($hasZneg){
+							$v10 = 9;
+							if($hasXneg) $v11 = 8;
+						}
+					}
+				}
+			}
 		}
 		
-		if($b1 || $this->level->level->getBlockDamage($this->x, $this->y, $this->z)){
-			//this.logicWorld.setBlockMetadataWithNotify(this.railX, this.railY, this.railZ, var8, 3);
-			$bl = $this->level->getBlockWithoutVector($this->x, $this->y, $this->z);
-			$bl->setMetadata($meta);
-			$this->level->setBlock(new Vector3($this->x, $this->y, $this->z), $bl, true, false, true);
+		if($v11 === null){
+			if($v10 === 0){
+				if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z - 1)){
+					$v10 = 4;
+				}else{
+					$v10 = 0;
+				}
+				if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z + 1)){
+					$v11 = 5;
+				}
+			}
+			if($v11 === null){
+				if($v10 === 1){
+					$v11 = RailBaseBlock::isRailBlock($this->level, $this->x + 1, $this->y + 1, $this->z) ? 2 : 1;
+					if(RailBaseBlock::isRailBlock($this->level, $this->x - 1, $this->y + 1, $this->z)){
+						$v11 = 3;
+					}
+				}else{
+					$v11 = $v10 & ~($v10 >> 31);
+				}
+			}
+		}
+		
+		$this->updateConnections($v11);
+		if($v4 || $this->level->level->getBlockDamage($this->x, $this->y, $this->z) != $v11){
+			$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $v11, true);
 			foreach($this->railPositions as $rpos){
 				$logic = $this->getRail($rpos);
 				if($logic !== null){
@@ -143,12 +174,9 @@ class RailLogic
 					if($logic->canConnectTo($this)){
 						$logic->connectTo($this);
 					}
-					
 				}
 			}
-		
 		}
-		
 	}
 	
 	public function hasConnection($x, $y, $z){
@@ -165,42 +193,41 @@ class RailLogic
 		$hasZpos = $this->hasConnection($this->x, $this->y, $this->z + 1);
 		$hasXneg = $this->hasConnection($this->x - 1, $this->y, $this->z);
 		$hasXpos = $this->hasConnection($this->x + 1, $this->y, $this->z);
-		$state = -1;
+		$v9 = -1;
+		if($hasZneg || $hasZpos) $v9 = 0;
+		if($hasXneg || $hasXpos) $v9 = 1;
 		
-		if($hasZneg || $hasZpos) $state = 0;
-		if($hasXneg || $hasXpos) $state = 1;
-		
-		if(!$this->isStraight){
-			if($hasZpos && $hasXpos && !($hasZneg && $hasXneg)) $state = 6;
-			if($hasZpos && $hasXneg && !($hasZneg && $hasXpos)) $state = 7;
-			if($hasZneg && $hasXneg && !($hasZpos && $hasXpos)) $state = 8;
-			if($hasZneg && $hasXpos && !($hasZpos && $hasXneg)) $state = 9;
-		}
-
-		if($state == 0){
-			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z - 1)) $state = 4;
-			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z + 1)) $state = 5;
-		}elseif($state == 1){
-			if(RailBaseBlock::isRailBlock($this->level, $this->x + 1, $this->y + 1, $this->z)) $state = 2;
-			if(RailBaseBlock::isRailBlock($this->level, $this->x - 1, $this->y + 1, $this->z)) $state = 3;
-		}elseif($state < 0) $state = 0;
-		
-		$meta = $state;
-		
-		if($this->isStraight){
-			$meta = $this->level->level->getBlockDamage($this->x, $this->x, $this->z) & 8 | $state;
+		if(!$this->canRotate){
+			if($hasZpos){
+				if($hasXpos){
+					if(!$hasZneg && !$hasXneg) $v9 = 6;
+				}elseif($hasXneg){
+					if(!$hasZneg) $v9 = 7;
+				}
+			}
+			if($hasZneg){
+				if($hasXneg){
+					if(!$hasZpos && !$hasXpos) $v9 = 8;
+				}elseif($hasXpos && !$hasZpos){
+					$v9 = 9;
+				}
+			}
 		}
 		
-		//$b = $this->level->getBlockWithoutVector($this->x, $this->y, $this->z);
-		//$b->setMetadata($meta);
-		//$this->level->setBlock(new Vector3($this->x, $this->y, $this->z), $b, true, false, true);
-		$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $meta, true);
+		if($v9 === 0){
+			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z - 1)) $v9 = 4;
+			if(RailBaseBlock::isRailBlock($this->level, $this->x, $this->y + 1, $this->z + 1)) $v9 = 5;
+		}elseif($v9 === 1){
+			$v9 = RailBaseBlock::isRailBlock($this->level, $this->x + 1, $this->y + 1, $this->z) ? 2 : 1;
+			if(RailBaseBlock::isRailBlock($this->level, $this->x - 1, $this->y + 1, $this->z)) $v9 = 3;
+		}elseif($v9 === -1){
+			$v9 = 0;
+		}
+		$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $v9, true);
 	}
 	
 	public function updateConnections($meta){
-		
 		$this->railPositions = [];
-		
 		switch($meta){
 			case 0:
 				$this->railPositions[] = new Vector3($this->x, $this->y, $this->z - 1);
@@ -245,4 +272,3 @@ class RailLogic
 		}
 	}
 }
-

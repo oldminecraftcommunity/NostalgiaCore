@@ -21,7 +21,7 @@ class TNTBlock extends SolidBlock{
 				"speedX" => sin($v9) * -0.02,
 				"speedY" => 0.2,
 				"speedZ" => cos($v9) * -0.02,
-				"power" => 3,
+				"power" => 3.1,
 				"fuse" => 80
 			);
 			$e = ServerAPI::request()->api->entity->add($level, ENTITY_OBJECT, OBJECT_PRIMEDTNT, $data);

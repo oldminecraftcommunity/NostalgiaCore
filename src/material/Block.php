@@ -241,6 +241,15 @@ abstract class Block extends Position{
 		return [static::getAABB($level, $x, $y, $z)];
 	}
 	public static function onEntityCollidedWithBlock(Level $level, $x, $y, $z, Entity $entity){}
+	public static function isSignalSource(){
+		return false;
+	}
+	public static function getSignal(Level $level, $x, $y, $z, $side){
+		return 0;
+	}
+	public static function getDirectSignal(Level $level, $x, $y, $z, $side){
+		return 0;
+	}
 	
 	
 	public function __construct($id, $meta = 0, $name = "Unknown"){

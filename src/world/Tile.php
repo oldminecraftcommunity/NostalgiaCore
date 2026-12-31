@@ -13,8 +13,7 @@ class Tile extends Position{
 	public $attach;
 	public $metadata;
 	public $closed;
-	private $server;
-	
+	protected $server;
 	public $scheduledUpdate, $lastUpdate;
 	
 	function __construct(Level $level, $id, $class, $x, $y, $z, $data = []){

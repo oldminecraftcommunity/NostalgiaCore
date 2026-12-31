@@ -27,6 +27,7 @@ class Level{
 	public $random;
 	public $spawnAnimals = 1, $spawnMonsters = 1;
 	public $skyDarken = 0;
+	public $nightMode = 0;
 	public $biomeSource = null;
 	private static $_D6E4DF90 = 0;
 	private $time, $startCheck, $startTime, $server, $name, $usedChunks, $changedBlocks, $changedCount, $stopTime;
@@ -242,6 +243,39 @@ class Level{
 		return false;
 	}
 	
+	public function getSignal($x, $y, $z, $side){
+		if($this->isSolidBlockingTile($x, $y, $z)){
+			return $this->hasDirectSignal($x, $y, $z);
+		}
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id > 0){
+			return StaticBlock::getBlock($id)::getSignal($this, $x, $y, $z, $side);
+		}
+		return 0;
+	}
+	
+	public function getDirectSignal($x, $y, $z, $side){
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id > 0){
+			return StaticBlock::getBlock($id)::getDirectSignal($this, $x, $y, $z, $side);
+		}
+		return 0;
+	}
+	
+	public function hasDirectSignal($x, $y, $z){
+		if($this->getDirectSignal($x, $y - 1, $z, 0) || $this->getDirectSignal($x, $y + 1, $z, 1) || $this->getDirectSignal($x, $y, $z - 1, 2) || $this->getDirectSignal($x, $y, $z + 1, 3) || $this->getDirectSignal($x - 1, $y, $z, 4)){
+			return true;
+		}
+		return $this->getDirectSignal($x + 1, $y, $z, 5) ? true : false;
+	}
+	
+	public function hasNeighborSignal($x, $y, $z){
+		if($this->getSignal($x, $y - 1, $z, 0) || $this->getSignal($x, $y + 1, $z, 1) || $this->getSignal($x, $y, $z - 1, 2) || $this->getSignal($x, $y, $z + 1, 3) || $this->getSignal($x - 1, $y, $z, 4)){
+			return true;
+		}
+		return $this->getSignal($x + 1, $y, $z, 5) ? true : false;
+	}
+	
 	public function getMaterial($x, $y, $z){
 		return StaticBlock::getMaterial($this->level->getBlockID($x, $y, $z));
 	}
@@ -409,6 +443,10 @@ class Level{
 		return $this->getSkyLight($x, $y, $z);
 	}
 	
+	public function canSeeSky($x, $y, $z){
+		return $this->getSkyLight((int) $x, (int) $y, (int) $z) > 0;
+	}
+	
 	public function getBrightness($x, $y, $z){
 		$v2 = $this->getRawBrightness((int) $x, (int) $y, (int) $z);
 		if($v2 < 0) $v2 = 0;
@@ -474,6 +512,60 @@ class Level{
 						&& $bb->maxY > $e->boundingBox->minY && $bb->minY < $e->boundingBox->maxY
 						&& $bb->maxZ > $e->boundingBox->minZ && $bb->minZ < $e->boundingBox->maxZ){
 						$ents[$entid] = $e;
+					}
+				}
+			}
+		}
+		return $ents;
+	}
+	
+	public function getEntitiesOfClass($a2, AxisAlignedBB $bb){
+		$ents = [];
+		$minChunkX = (int) floor(($bb->minX - 2) * 0.0625);
+		$maxChunkX = (int) floor(($bb->maxX + 2) * 0.0625);
+		$minChunkZ = (int) floor(($bb->minZ - 2) * 0.0625);
+		$maxChunkZ = (int) floor(($bb->maxZ + 2) * 0.0625);
+		$minChunkY = (int) floor(($bb->minY - 2) / 16);
+		$maxChunkY = (int) floor(($bb->maxY + 2) / 16);
+		if($minChunkY < 0) $minChunkY = 0; elseif($minChunkY > 7) $minChunkY = 7;
+		if($maxChunkY < 0) $maxChunkY = 0; elseif($maxChunkY > 7) $maxChunkY = 7;
+		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
+			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
+				$ind = "$chunkX $chunkZ";
+				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
+					$e = $this->entityList[$entid] ?? null;
+					if($e instanceof Entity && $e->getCreatureBaseType() == $a2){
+						$cy = (int) floor($e->y / 16);
+						if($cy >= $minChunkY && $cy <= $maxChunkY){
+							$ents[$entid] = $e;
+						}
+					}
+				}
+			}
+		}
+		return $ents;
+	}
+	
+	public function getEntitiesOfType($type, AxisAlignedBB $bb){
+		$ents = [];
+		$minChunkX = (int) floor(($bb->minX - 2) * 0.0625);
+		$maxChunkX = (int) floor(($bb->maxX + 2) * 0.0625);
+		$minChunkZ = (int) floor(($bb->minZ - 2) * 0.0625);
+		$maxChunkZ = (int) floor(($bb->maxZ + 2) * 0.0625);
+		$minChunkY = (int) floor(($bb->minY - 2) * 0.0625);
+		$maxChunkY = (int) floor(($bb->maxY + 2) * 0.0625);
+		if($minChunkY < 0) $minChunkY = 0; elseif($minChunkY > 7) $minChunkY = 7;
+		if($maxChunkY < 0) $maxChunkY = 0; elseif($maxChunkY > 7) $maxChunkY = 7;
+		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
+			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
+				$ind = "$chunkX $chunkZ";
+				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
+					$e = $this->entityList[$entid] ?? null;
+					if($e instanceof Entity && $e->getEntityTypeId() == $type){
+						$cy = (int) floor($e->y / 16);
+						if($cy >= $minChunkY && $cy <= $maxChunkY){
+							$ents[$entid] = $e;
+						}
 					}
 				}
 			}
@@ -558,6 +650,12 @@ class Level{
 	
 	public function isDay(){
 		return $this->getTime() % 19200 < TimeAPI::$phases["sunset"];
+	}
+	public function setNightMode($v){
+		$this->nightMode = $v ? 1 : 0;
+	}
+	public function isNightMode(){
+		return $this->nightMode;
 	}
 	public function isNight(){
 		$t = $this->getTime() % 19200;
