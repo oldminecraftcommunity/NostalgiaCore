@@ -2,6 +2,8 @@
 
 class FireBlock extends FlowableBlock implements LightingBlock{
 	public static $blockID;
+	public static $spread = false;
+	private const NEIGHBORS = [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
 	public static $flammability = [];
 	public static $fireCatchingChance = [];
 	
@@ -24,13 +26,16 @@ class FireBlock extends FlowableBlock implements LightingBlock{
 	}
 	
 	public static function canBurn(Level $level, $x, $y, $z){
-		return self::$flammability[$level->level->getBlockID($x, $y, $z)] > 0;
+		return (self::$flammability[$level->level->getBlockID($x, $y, $z)] ?? 0) > 0;
 	}
-	
-	public static function onRandomTick(Level $level, $x, $y, $z){
-		if($level->level->getBlockID($x, $y - 1, $z) !== NETHERRACK){
-			$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
+
+	private static function getFireOdds(Level $level, $x, $y, $z){
+		$odds = 0;
+		foreach(self::NEIGHBORS as [$dx, $dy, $dz]){
+			$id = $level->level->getBlockID($x + $dx, $y + $dy, $z + $dz);
+			$odds = max($odds, self::$flammability[$id] ?? 0);
 		}
+		return $odds;
 	}
 	
 	public static function onPlace(Level $level, $x, $y, $z){
@@ -46,36 +51,49 @@ class FireBlock extends FlowableBlock implements LightingBlock{
 	
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
 		$b = $level->level->getBlockID($x, $y - 1, $z);
-		if(!StaticBlock::getIsSolid($b)) $level->fastSetBlockUpdate($x, $y, $z, 0, 0, true); //TODO more vanilla later?
+		if(!StaticBlock::getIsSolid($b) && (!self::$spread || !self::getFireOdds($level, $x, $y, $z))){
+			$level->fastSetBlockUpdate($x, $y, $z, AIR, 0, true);
+		}
 	}
 	
 	public static function onUpdate(Level $level, $x, $y, $z, $type){
-		if($type === BLOCK_UPDATE_SCHEDULED){
-			$idBelow = $level->level->getBlockID($x, $y - 1, $z);
-			[$id, $meta] = $level->level->getBlock($x, $y, $z);
-			$alwaysBurn = $idBelow == NETHERRACK;
-			
-			if($meta < 15){
-				$newMeta = $meta + 1; //TODO better formula
-				if($newMeta > 15) $newMeta = 15;
-				$level->fastSetBlockUpdate($x, $y, $z, $id, $newMeta);
+		if($type !== BLOCK_UPDATE_SCHEDULED || $level->level->getBlockID($x, $y, $z) != FIRE) return;
+		$age = $level->level->getBlockDamage($x, $y, $z);
+		$below = $level->level->getBlockID($x, $y - 1, $z);
+		if($below != NETHERRACK){
+			$fuel = self::$spread && self::getFireOdds($level, $x, $y, $z) > 0;
+			if((!$fuel && ($age > 3 || !StaticBlock::getIsSolid($below))) || ($age == 15 && !self::canBurn($level, $x, $y - 1, $z) && mt_rand(0, 3) == 0)){
+				$level->fastSetBlockUpdate($x, $y, $z, AIR, 0, true);
+				return;
 			}
-			if($meta == 15){
-				if(!$alwaysBurn && !self::canBurn($level, $x, $y - 1, $z) && mt_rand(0, 4) == 0){
-					REMOVE_FIRE:
-					$level->fastSetBlockUpdate($x, $y, $z, 0, 0);
-					return false;
+		}
+		if($age < 15 && mt_rand(0, 2) == 2){
+			$level->fastSetBlockUpdateMeta($x, $y, $z, $age + 1);
+		}
+		ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, mt_rand(30, 39));
+		if(!self::$spread || $age <= 2 || ($age != 15 && ($age & 1))) return;
+
+		foreach(self::NEIGHBORS as [$dx, $dy, $dz]){
+			$id = $level->level->getBlockID($x + $dx, $y + $dy, $z + $dz);
+			$limit = $age == 15 ? 1 : ($dy == 0 ? 300 : 250);
+			if(mt_rand(0, $limit - 1) >= (self::$fireCatchingChance[$id] ?? 0)) continue;
+			if($id == TNT){
+				TNTBlock::prime($level, $x + $dx, $y + $dy, $z + $dz);
+			}else{
+				$level->fastSetBlockUpdate($x + $dx, $y + $dy, $z + $dz, mt_rand(0, 1) ? AIR : FIRE, 0, true);
+			}
+		}
+		if($age == 15) return;
+		for($xx = $x - 1; $xx <= $x + 1; ++$xx){
+			for($zz = $z - 1; $zz <= $z + 1; ++$zz){
+				for($yy = max(0, $y - 1); $yy <= min(127, $y + 4); ++$yy){
+					if($level->level->getBlockID($xx, $yy, $zz) != AIR) continue;
+					$odds = self::getFireOdds($level, $xx, $yy, $zz);
+					if($odds > 0 && mt_rand(0, 100 * max(1, $yy - $y) - 1) <= $odds){
+						$level->fastSetBlockUpdate($xx, $yy, $zz, FIRE, 0, true);
+					}
 				}
 			}
-			$chance = self::$fireCatchingChance[$idBelow];
-				
-			if(mt_rand(0, 249) < $chance){
-				//TODO ignite tnt
-				$level->fastSetBlockUpdate($x, $y - 1, $z, 0, 0, true);
-				goto REMOVE_FIRE;
-			}
-			
-			ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, 30); //TODO looks like it also adds mt_rand(0, 9) to it
 		}
 	}
 	public function place(Item $item, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){

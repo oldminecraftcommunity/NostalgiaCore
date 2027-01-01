@@ -11,19 +11,17 @@ class TNTBlock extends SolidBlock{
 		$this->lightBlock = 255;
 	}
 	
+	public static function prime(Level $level, $x, $y, $z){
+		$data = ["x" => $x + 0.5, "y" => $y, "z" => $z + 0.5, "power" => 3, "fuse" => 80];
+		$level->fastSetBlockUpdate($x, $y, $z, AIR, 0, true);
+		$entities = ServerAPI::request()->api->entity;
+		$entities->spawnToAll($entities->add($level, ENTITY_OBJECT, OBJECT_PRIMEDTNT, $data));
+	}
+
 	public function onActivate(Item $item, Player $player){
 		if($item->getID() === FLINT_STEEL){
 			$item->hurtAndBreak(1, $player);
-			$data = array(
-				"x" => $this->x + 0.5,
-				"y" => $this->y,
-				"z" => $this->z + 0.5,
-				"power" => 3,
-				"fuse" => 20 * 4, //4 seconds
-			);
-			$this->level->fastSetBlockUpdate($this->x, $this->y, $this->z, 0, 0, true);
-			$e = ServerAPI::request()->api->entity->add($this->level, ENTITY_OBJECT, OBJECT_PRIMEDTNT, $data);
-			ServerAPI::request()->api->entity->spawnToAll($e);
+			self::prime($this->level, $this->x, $this->y, $this->z);
 			return true;
 		}
 		return false;
