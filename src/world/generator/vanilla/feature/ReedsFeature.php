@@ -1,7 +1,6 @@
 <?php
 
-class ReedsFeature extends Feature
-{
+class ReedsFeature extends Feature{
 	public function place(Level $level, MTRandom $random, $x, $y, $z){
 		for($i = 0; $i < 20; ++$i){
 			$rx = $x + $random->nextInt(4) - $random->nextInt(4);

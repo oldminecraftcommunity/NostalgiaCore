@@ -155,33 +155,34 @@ class VanillaGenerator implements LevelGenerator
 		}
 		// Keep the decoration order: reeds and cacti consume the same RNG as springs.
 		$reeds = new ReedsFeature();
-		for($i10 = 0; $i10 < 10; ++$i10){
-			$i14 = $chunkXWorld + $this->rand->nextInt(16) + 8;
-			$k16 = $this->rand->nextInt(128);
-			$l18 = $chunkZWorld + $this->rand->nextInt(16) + 8;
-			$reeds->place($this->level, $this->rand, $i14, $k16, $l18);
+		for($i = 0; $i < 10; ++$i){
+			$x = $chunkXWorld + $this->rand->nextInt(16) + 8;
+			$y = $this->rand->nextInt(128);
+			$z = $chunkZWorld + $this->rand->nextInt(16) + 8;
+			$reeds->place($this->level, $this->rand, $x, $y, $z);
 		}
-		$cactiCnt = $biome === Biome::$desert ? 5 : 0;
-		$cactus = new CactusFeature();
-		for($i11 = 0; $i11 < $cactiCnt; ++$i11){
-			$j14 = $chunkXWorld + $this->rand->nextInt(16) + 8;
-			$l16 = $this->rand->nextInt(128);
-			$j19 = $chunkZWorld + $this->rand->nextInt(16) + 8;
-			$cactus->place($this->level, $this->rand, $j14, $l16, $j19);
+		if($biome === Biome::$desert){
+			$cactus = new CactusFeature();
+			for($i = 0; $i < 5; ++$i){
+				$x = $chunkXWorld + $this->rand->nextInt(16) + 8;
+				$y = $this->rand->nextInt(128);
+				$z = $chunkZWorld + $this->rand->nextInt(16) + 8;
+				$cactus->place($this->level, $this->rand, $x, $y, $z);
+			}
 		}
 		$waterSpring = new SpringFeature(WATER);
-		for($i12 = 0; $i12 < 50; ++$i12){
-			$k14 = $chunkXWorld + $this->rand->nextInt(16) + 8;
-			$i17 = $this->rand->nextInt($this->rand->nextInt(120) + 8);
-			$k19 = $chunkZWorld + $this->rand->nextInt(16) + 8;
-			$waterSpring->place($this->level, $this->rand, $k14, $i17, $k19);
+		for($i = 0; $i < 50; ++$i){
+			$x = $chunkXWorld + $this->rand->nextInt(16) + 8;
+			$y = $this->rand->nextInt($this->rand->nextInt(120) + 8);
+			$z = $chunkZWorld + $this->rand->nextInt(16) + 8;
+			$waterSpring->place($this->level, $this->rand, $x, $y, $z);
 		}
 		$lavaSpring = new SpringFeature(LAVA);
-		for($i13 = 0; $i13 < 20; ++$i13){
-			$l14 = $chunkXWorld + $this->rand->nextInt(16) + 8;
-			$j17 = $this->rand->nextInt($this->rand->nextInt($this->rand->nextInt(112) + 8) + 8);
-			$l19 = $chunkZWorld + $this->rand->nextInt(16) + 8;
-			$lavaSpring->place($this->level, $this->rand, $l14, $j17, $l19);
+		for($i = 0; $i < 20; ++$i){
+			$x = $chunkXWorld + $this->rand->nextInt(16) + 8;
+			$y = $this->rand->nextInt($this->rand->nextInt($this->rand->nextInt(112) + 8) + 8);
+			$z = $chunkZWorld + $this->rand->nextInt(16) + 8;
+			$lavaSpring->place($this->level, $this->rand, $x, $y, $z);
 		}
 	}
 	public function generateChunk($chunkX, $chunkZ)

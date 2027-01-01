@@ -1,7 +1,6 @@
 <?php
 
-class CactusFeature extends Feature
-{
+class CactusFeature extends Feature{
 	public function place(Level $level, MTRandom $random, $x, $y, $z){
 		for($i = 0; $i < 10; ++$i){
 			$cx = $x + $random->nextInt(8) - $random->nextInt(8);
