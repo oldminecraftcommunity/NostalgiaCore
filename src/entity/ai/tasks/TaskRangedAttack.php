@@ -46,7 +46,7 @@ class TaskRangedAttack extends \TaskBase
 			$ai->mobController->headYawIsYaw = true;
 		}
 		
-		$ai->mobController->setLookPosition($ai->entity->target->x, $ai->entity->target->y + 0.12, $ai->entity->target->z, 10, $ai->entity->getVerticalFaceSpeed());
+		$ai->mobController->lookAtAttackTarget($ai->entity->target);
 		
 		if($this->attackCounter <= 0 && $this->seenTicks > 0){
 			$this->rangedAttack($ai->entity, $ai->entity->target);
