@@ -105,9 +105,9 @@ class MobController
 			if($v8 >= 0.00000025){
 				$v10 = (atan2($diffZ, $diffX) * 180 / M_PI) - 90;
 				$this->entity->yaw = self::limitAngle($this->entity->yaw, $v10, 30);
-				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed() * $this->entity->getSpeedModifer());
+				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed());
 				
-				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1 && $this->entity->isCollidedHorizontally){
+				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1){
 					 $this->setJumping(true);
 				}
 			}
@@ -190,6 +190,11 @@ class MobController
 		//$this->entity->headYaw = Utils::wrapAngleTo360($this->entity->headYaw + $w180min);
 	}
 	
+	public function lookAtAttackTarget(Entity $target){
+		$centerY = ($target->boundingBox->minY + $target->boundingBox->maxY) * 0.5;
+		$this->setLookPosition($target->x, $centerY, $target->z, 30, 30);
+	}
+
 	public function setLookPosition($posX, $posY, $posZ, $lookYaw, $lookPitch){
 		$this->lookX = $posX;
 		$this->lookY = $posY;

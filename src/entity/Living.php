@@ -173,7 +173,9 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		//not exactly here
+		$this->ai->mobController->movementTick();
+		$this->ai->mobController->rotateTick();
+		$this->ai->mobController->jumpTick();
 		if($this->jumping){
 			if(!$this->inWater && !$this->inLava){
 				if($this->onGround && $this->jumpTicks <= 0){
@@ -188,19 +190,12 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		$this->ai->mobController->movementTick();
-		$this->ai->mobController->rotateTick();
-		$this->ai->mobController->jumpTick();
-		
 		if(abs($this->speedX) < self::MIN_POSSIBLE_SPEED) $this->speedX = 0;
 		if(abs($this->speedZ) < self::MIN_POSSIBLE_SPEED) $this->speedZ = 0;
 		if(abs($this->speedY) < self::MIN_POSSIBLE_SPEED) $this->speedY = 0;
 		$this->moveStrafing *= 0.98;
 		$this->moveForward *= 0.98;
-		$savedLandFactor = $this->landMovementFactor;
-		$this->landMovementFactor *= $this->getSpeedModifer();
 		$this->moveEntityWithHeading($this->moveStrafing, $this->moveForward);
-		$this->landMovementFactor = $savedLandFactor;
 		//Yaw rotation in 1.5 is handled in a bit different place but hopefully this will work too
 		$this->ai->mobController->updateHeadYaw();
 		
@@ -259,14 +254,8 @@ abstract class Living extends Entity implements Pathfindable{
 			
 			$var8 = 0.16277 / ($friction*$friction*$friction);
 			
-			if($this->onGround){
-				$var5 = $this->getAIMoveSpeed();  //in vanilla it returns either this.seed or calls getBaseSpeed(depending on useNewAi)
-				$var5 *= $var8; //in vanilla it also multiplies by speedModifer
-			}else{
-				$var5 = $this->jumpMovementFactor;
-			}
-			
-			$this->moveFlying($strafe, $forward, $var5);
+			$acceleration = $this->onGround ? $this->getAIMoveSpeed() * $var8 : $this->jumpMovementFactor;
+			$this->moveFlying($strafe, $forward, $acceleration * $this->getSpeedModifer());
 			//recalculating friction, might be not neccessary
 			$friction = 0.91;
 			
