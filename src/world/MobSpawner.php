@@ -19,26 +19,26 @@ class MobSpawner{
 	}
 	
 	public function checkDespawn(Living $living){
-		if(!isset($this->entityAffectedPlayers[$living->eid])){
+		if($living instanceof Animal || $living->riding || $living->rider){
+			$living->ticksExisted = 0;
 			return false;
 		}
-		
-		$playerID = $this->entityAffectedPlayers[$living->eid];
-		$player = $this->level->entityList[$playerID] ?? false;
-		if($player === false){
-			//TODO try retargetting other player?
-			return true;
-		}else{
-			$diffX = $living->x - $player->x;
-			$diffZ = $living->z - $player->z;
-			$dist = $diffX*$diffX + $diffZ*$diffZ;
-			if($dist <= 512){
+
+		// Any nearby player protects the mob, even if its original player left.
+		$nearest = INF;
+		foreach($this->level->players as $player){
+			if(!$player->spawned || !($player->entity instanceof Entity) || $player->entity->dead || $player->entity->closed) continue;
+			$nearest = min($nearest, $living->distanceSquared($player->entity));
+			if($nearest <= 32 * 32){
+				$living->ticksExisted = 0;
 				return false;
 			}
-			
-			return $dist > 4096 || mt_rand($dist, 4096) == $dist; //force despawn 64 blocks away or despawn randomly
 		}
-		
+		if($nearest === INF) return false;
+
+		++$living->ticksExisted;
+		return $nearest > 96 * 96 || $living->ticksExisted > Living::$despawnTimer
+			|| ($living->ticksExisted > 600 && mt_rand(0, 799) == 0);
 	}
 	
 	public function handle(){
