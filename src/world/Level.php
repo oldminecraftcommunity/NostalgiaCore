@@ -27,6 +27,8 @@ class Level{
 	public $queuedBlockUpdates = [];
 	
 	public $forceDisableBlockQueue = false;
+	public $isDecorating = false;
+	public $instantLiquidTicks = null;
 	
 	public static $randomUpdateBlocks = [
 		FIRE => true,
@@ -1085,6 +1087,10 @@ class Level{
 	public function getBlockWithoutVector($x, $y, $z, $positionfy = true){
 		$b = $this->level->getBlock((int)$x, (int)$y, (int)$z);
 		return BlockAPI::get($b[0], $b[1], $positionfy ? new Position($x, $y, $z, $this) : false);
+	}
+
+	public function getMaterial($x, $y, $z){
+		return StaticBlock::getMaterial($this->level->getBlockID($x, $y, $z));
 	}
 	
 	/**

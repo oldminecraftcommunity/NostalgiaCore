@@ -155,7 +155,15 @@ class LiquidBlockDynamic extends LiquidBlock{
 	public static function onPlace(Level $level, $x, $y, $z){
 		static::updateLiquid($level, $x, $y, $z);
 		$id = $level->level->getBlockID($x, $y, $z);
-		if($id == static::$blockID) ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, static::getTickDelay());
+		if($id == static::$blockID) static::scheduleLiquidTick($level, $x, $y, $z);
+	}
+
+	private static function scheduleLiquidTick(Level $level, $x, $y, $z){
+		if($level->instantLiquidTicks !== null){
+			$level->instantLiquidTicks->enqueue([$x, $y, $z, static::$blockID]);
+		}else{
+			ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, static::getTickDelay());
+		}
 	}
 	
 	public static function onUpdate(Level $level, $x, $y, $z, $type){
@@ -192,7 +200,7 @@ class LiquidBlockDynamic extends LiquidBlock{
 				if($depth < 0) $level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
 				else{
 					$level->fastSetBlockUpdateMeta($x, $y, $z, $depth, true);
-					ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, static::getTickDelay());
+					static::scheduleLiquidTick($level, $x, $y, $z);
 					$level->updateNeighborsAt($x, $y, $z, static::$blockID); //TODO check is needed
 				}
 			}else if($flag){

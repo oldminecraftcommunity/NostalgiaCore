@@ -24,9 +24,10 @@ class TreeFeature extends Feature
 		}
 		if($z2){
 			$tileID = $level->level->getBlockID($x, $y - 1, $z);
-			if(($tileID == GRASS || $tileID == DIRT) && $y < (128 - $nextInt) - 1){
-				$level->level->setBlockID($x, $y - 1, $z, DIRT);
+			if(($tileID != GRASS && $tileID != DIRT) || $y >= 128 - $nextInt - 1){
+				return false;
 			}
+			$level->level->setBlockID($x, $y - 1, $z, DIRT);
 			for($i5 = ($y - 3) + $nextInt; $i5 <= $y + $nextInt; ++$i5){
 				$i6 = $i5 - ($y + $nextInt);
 				$i7 = (int)(1 - ($i6 / 2));
@@ -34,7 +35,7 @@ class TreeFeature extends Feature
 					$i9 = $i8 - $x;
 					for($i10 = $z - $i7; $i10 <= $z + $i7; ++$i10){
 						$i11 = $i10 - $z;
-						if((abs($i9) != $i7 || abs($i11) != $i7 || ($rand->nextInt(2) != 0 && $i6 != 0))/* && !Block.FULL_OPAQUE[world.getBlockIDAt(i8, i5, i10)]TODO opaque?*/) {
+						if((abs($i9) != $i7 || abs($i11) != $i7 || ($rand->nextInt(2) != 0 && $i6 != 0)) && !StaticBlock::getIsSolid($level->level->getBlockID($i8, $i5, $i10))){
 							$level->level->setBlockID($i8, $i5, $i10, LEAVES);
 						}
 					}
@@ -46,6 +47,7 @@ class TreeFeature extends Feature
 					$level->level->setBlockID($x, $y + $i12, $z, WOOD);
 				}
 			}
+			return true;
 		}
 	}
 }

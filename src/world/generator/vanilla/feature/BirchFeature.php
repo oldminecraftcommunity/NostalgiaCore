@@ -38,7 +38,7 @@ class BirchFeature extends Feature
 						$i9 = $i8 - $x;
 						for($i10 = $z - $i7; $i10 <= $z + $i7; ++$i10){
 							$i11 = $i10 - $z;
-							if((abs($i9) != $i7 || abs($i11) != $i7 || ($rand->nextInt(2) != 0 && $i6 != 0))/* && !Block.FULL_OPAQUE[world.getBlockIDAt(i8, i5, i10)]TODO opaque*/) {
+							if((abs($i9) != $i7 || abs($i11) != $i7 || ($rand->nextInt(2) != 0 && $i6 != 0)) && !StaticBlock::getIsSolid($level->level->getBlockID($i8, $i5, $i10))){
 								$level->level->setBlock($i8, $i5, $i10, LEAVES, 2);
 							}
 						}

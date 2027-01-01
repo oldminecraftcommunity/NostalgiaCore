@@ -37,6 +37,22 @@ class SugarcaneBlock extends FlowableBlock{
 		return false;
 	}
 
+	public static function canSurvive(Level $level, $x, $y, $z){
+		$idb = $level->level->getBlockID($x, $y - 1, $z);
+		if($idb == REEDS) return true;
+		if($idb != GRASS && $idb != DIRT && $idb != SAND){
+			return false;
+		}
+		return self::hasWaterNearby($level, $x, $y, $z);
+	}
+
+	public static function hasWaterNearby(Level $level, $x, $y, $z){
+		return $level->getMaterial($x - 1, $y - 1, $z) === Material::$water ||
+			$level->getMaterial($x + 1, $y - 1, $z) === Material::$water ||
+			$level->getMaterial($x, $y - 1, $z - 1) === Material::$water ||
+			$level->getMaterial($x, $y - 1, $z + 1) === Material::$water;
+	}
+
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
 		$down = $level->level->getBlockID($x, $y - 1, $z);
 		if($down == GRASS or $down == DIRT or $down == SAND){

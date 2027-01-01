@@ -41,6 +41,15 @@ class CactusBlock extends TransparentBlock{
 		}
 	}
 	
+	public static function canSurvive(Level $level, $x, $y, $z){
+		if($level->getMaterial($x - 1, $y, $z)->isSolid) return false;
+		if($level->getMaterial($x + 1, $y, $z)->isSolid) return false;
+		if($level->getMaterial($x, $y, $z - 1)->isSolid) return false;
+		if($level->getMaterial($x, $y, $z + 1)->isSolid) return false;
+		$bid = $level->level->getBlockID($x, $y - 1, $z);
+		return $bid == CACTUS || $bid == SAND;
+	}
+
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
 		$down = $level->level->getBlockID($x, $y - 1, $z);
 		$b0 = $level->level->getBlockID($x, $y, $z - 1);
