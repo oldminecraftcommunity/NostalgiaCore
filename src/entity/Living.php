@@ -108,14 +108,8 @@ abstract class Living extends Entity implements Pathfindable{
 	}
 	
 	public function update($now){
-		if(self::$despawnMobs && ++$this->ticksExisted > self::$despawnTimer){
-			$this->close();
-			return;
-		}
 		if($this->closed) return;
-	
-		$check = $this->level->mobSpawner->checkDespawn($this);
-		if($check){
+		if(self::$despawnMobs && $this->level->mobSpawner->checkDespawn($this)){
 			$this->close();
 			return;
 		}
