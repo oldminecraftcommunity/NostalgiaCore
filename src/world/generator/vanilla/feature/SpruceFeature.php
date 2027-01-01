@@ -44,7 +44,7 @@ class SpruceFeature extends Feature
 						$i11 = $i10 - $x;
 						for($i12 = $z - $nextInt4; $i12 <= $z + $nextInt4; ++$i12){
 							$i13 = $i12 - $z;
-							if((abs($i11) != $nextInt4 || abs($i13) != $nextInt4 || $nextInt4 <= 0)/* && !Block.FULL_OPAQUE[world.getBlockIDAt(i10, i9, i12)]TODO opaque*/) {
+							if((abs($i11) != $nextInt4 || abs($i13) != $nextInt4 || $nextInt4 <= 0) && !StaticBlock::getIsSolid($level->level->getBlockID($i10, $i9, $i12))){
 								$level->level->setBlock($i10, $i9, $i12, LEAVES, 1);
 							}
 						}
