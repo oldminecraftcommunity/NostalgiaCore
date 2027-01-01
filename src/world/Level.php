@@ -333,14 +333,17 @@ class Level{
 			$updates = $this->server->query("SELECT x,y,z,type,delay FROM blockUpdates WHERE level = '" . $this->getName() . "';");
 			if($updates !== false and $updates !== true){
 				$timeu = microtime(true);
-				while(($bupdate = $updates->fetchArray(SQLITE3_ASSOC)) !== false){
-					$bupdate["delay"] = max(1, ($bupdate["delay"] - $timeu) * 20);
-					$blockUpdates[] = $bupdate;
+				while(($row = $updates->fetchArray(SQLITE3_NUM)) !== false){
+					// Reuse the same keys for every entry, including large pre-existing queues.
+					$blockUpdates[] = ["x" => $row[0], "y" => $row[1], "z" => $row[2],
+						"type" => $row[3], "delay" => max(1, ($row[4] - $timeu) * 20)];
 				}
 			}
 
 			$this->blockUpdates->setAll($blockUpdates);
 			$this->blockUpdates->save();
+			// SQLite holds the live queue; the YAML snapshot is only needed during save.
+			$this->blockUpdates->setAll([]);
 		}
 
 		$this->level->setData("time", (int) $this->time);
