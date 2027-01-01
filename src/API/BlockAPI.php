@@ -641,7 +641,7 @@ class BlockAPI{
 		$index = $x . "." . $y . "." . $z . "." . $level->getName() . "." . $type;
 		$delay = microtime(true) + $delay * 0.05;
 		if(!isset($this->scheduledUpdates[$index])){
-			$this->scheduledUpdates[$index] = new Position($x, $y, $z, $level); //TODO dont create a position
+			$this->scheduledUpdates[$index] = $level;
 			$this->server->query("INSERT INTO blockUpdates (x, y, z, level, type, delay) VALUES ($x, $y, $z, '{$level->getName()}', $type, $delay);");
 			return true;
 		}
@@ -662,7 +662,7 @@ class BlockAPI{
 				while(($up = $update->fetchArray(SQLITE3_ASSOC)) !== false){
 					$index = $up["x"] . "." . $up["y"] . "." . $up["z"] . "." . $up["level"] . "." . $up["type"];
 					if(isset($this->scheduledUpdates[$index])){
-						$upp[] = [(int) $up["type"], $this->scheduledUpdates[$index]];
+						$upp[] = [(int) $up["type"], new Position($up["x"], $up["y"], $up["z"], $this->scheduledUpdates[$index])];
 						unset($this->scheduledUpdates[$index]);
 					}
 				}
