@@ -148,6 +148,9 @@ class PocketMinecraftServer{
 				"If enabled it may cause performance issues when there are a lot of mobs in a small enclosed area",
 				"If disabled it will cause small entity position desync(that should be fixed every time a server sends a new movement packet to the client)"
 			],
+			"fire-spread" => [
+				"Allows fire to spread, consume flammable blocks and ignite nearby TNT."
+			],
 			"discord-ru-smiles" => [
 				"Replaces cyrillic symbols Ы Ь Ъ Ё with emojis when sending a message using discord webhook(as it is done in some custom clients)"
 			],
