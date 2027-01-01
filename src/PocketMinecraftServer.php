@@ -110,6 +110,7 @@ class PocketMinecraftServer{
 			"despawn-mobs" => true, 
 			"mob-despawn-ticks" => 18000,
 			"enable-mob-pushing" => Living::$entityPushing,
+			"fire-spread" => false,
 			"keep-chunks-loaded" => self::$KEEP_CHUNKS_LOADED,
 			"use-experimental-hotbar" => Player::$experimentalHotbar,
 			"keep-items-on-death" => Entity::$keepInventory,
@@ -147,6 +148,9 @@ class PocketMinecraftServer{
 				"If enabled it may cause performance issues when there are a lot of mobs in a small enclosed area",
 				"If disabled it will cause small entity position desync(that should be fixed every time a server sends a new movement packet to the client)"
 			],
+			"fire-spread" => [
+				"Allows fire to spread, consume flammable blocks and ignite nearby TNT."
+			],
 			"discord-ru-smiles" => [
 				"Replaces cyrillic symbols Ы Ь Ъ Ё with emojis when sending a message using discord webhook(as it is done in some custom clients)"
 			],
@@ -171,6 +175,7 @@ class PocketMinecraftServer{
 		Living::$despawnMobs = $this->extraprops->get("despawn-mobs");
 		Living::$despawnTimer = $this->extraprops->get("mob-despawn-ticks");
 		Living::$entityPushing = $this->extraprops->get("enable-mob-pushing");
+		FireBlock::$spread = $this->extraprops->get("fire-spread");
 		self::$KEEP_CHUNKS_LOADED = $this->extraprops->get("keep-chunks-loaded");
 		self::$ENABLE_LIGHT_UPDATES = $this->extraprops->get("enable-light-updates");
 		PocketMinecraftServer::$SAVE_PLAYER_DATA = $this->extraprops->get("save-player-data");
