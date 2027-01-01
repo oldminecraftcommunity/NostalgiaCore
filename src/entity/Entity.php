@@ -797,7 +797,7 @@ class Entity extends Position
 		}
 		++$this->counter;
 		
-		if($this->riding != 0){
+		if($this->isPlayer() && $this->riding != 0){
 			$this->handleRiding();
 		}
 		
@@ -805,7 +805,11 @@ class Entity extends Position
 			if(!$this->isPlayer()){
 				$this->updateLast();
 				$this->updatePosition(); //TODO shouldnt be called in Entity
-				$this->updateEntityMovement();
+				if($this->riding != 0){
+					$this->handleRiding();
+				}else{
+					$this->updateEntityMovement();
+				}
 			} else{
 				$prevGroundState = $this->onGround;
 				$this->onGround = false;
@@ -1586,6 +1590,7 @@ class Entity extends Position
 			$riding->rider = $this->eid;
 			
 		}
+		$this->moveForward = $this->moveStrafing = 0.0;
 		$this->server->api->dhandle("entity.link", ["rider" => $this->eid, "riding" => $this->riding, "type" => 0]);
 	}
 

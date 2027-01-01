@@ -172,15 +172,10 @@ class Minecart extends Vehicle{
 		
 		if($this->rider != 0){
 			$rider = $this->level->entityList[$this->rider] ?? false;
-			if($rider instanceof Entity && ($rider->isPlayer() || $rider->class == ENTITY_MOB)){
-				if($rider->moveForward > 0){
-					$v32 = sin($this->yaw * M_PI / 180);
-					$v33 = cos($this->yaw * M_PI / 180);
-					
-					if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
-						$this->speedX -= $v32*0.1;
-						$this->speedZ += $v33*0.1;
-					}
+			if($rider instanceof Entity && $rider->isPlayer() && $rider->moveForward > 0){
+				if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
+					$this->speedX -= sin(deg2rad($rider->yaw)) * 0.1;
+					$this->speedZ += cos(deg2rad($rider->yaw)) * 0.1;
 				}
 			}
 		}
@@ -317,6 +312,10 @@ class Minecart extends Vehicle{
 		
 	}
 	public function applyCollision(Entity $collided){
+		if($collided->riding || $collided->dead || $collided->eid == $this->rider) return;
+		if($collided instanceof Living && !$collided->isPlayer() && $this->canRide($collided) && $this->speedX*$this->speedX + $this->speedZ*$this->speedZ > 0.01){
+			$collided->setRiding($this);
+		}
 		$diffX = $collided->x - $this->x;
 		$diffZ = $collided->z - $this->z;
 		$dist = $diffX*$diffX + $diffZ*$diffZ;
@@ -377,9 +376,7 @@ class Minecart extends Vehicle{
 			if($this->isInReverse) $this->yaw += 180;
 		}
 		
-		$yw = fmod($this->yaw - $this->lastYaw, 360);
-		if($yw >= 180) $yw -= 360;
-		if($yw < 180) $yw += 360;
+		$yw = Utils::wrapAngleTo180($this->yaw - $this->lastYaw);
 		
 		if($yw < -170 || $yw >= 170){
 			$this->isInReverse = !$this->isInReverse;
@@ -400,12 +397,7 @@ class Minecart extends Vehicle{
 					$e = ($this->level->entityList[$entid] ?? null);
 					if($e instanceof Entity && $e->eid != $this->eid && $e->eid != $this->rider){
 						if($e->isPushable() && $e->boundingBox->intersectsWith($bb)){
-							if($e->isPlayer()){
-								$this->applyCollision($e);
-							}else{
-								$e->applyCollision($this);
-							}
-							
+							$this->applyCollision($e);
 						}
 					}
 				}

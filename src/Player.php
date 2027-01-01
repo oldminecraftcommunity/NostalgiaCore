@@ -3337,6 +3337,11 @@ class Player{
 				if($this->spawned === false){
 					break;
 				}
+				if($this->entity->riding != 0 && $packet->isSneaking){
+					$this->entity->setRiding(null);
+					$this->isSneaking = false;
+					break;
+				}
 				$this->isJumping = $packet->isJumping;
 				$this->isSneaking = $packet->isSneaking;
 				$this->entity->moveForward = $packet->moveForward;
