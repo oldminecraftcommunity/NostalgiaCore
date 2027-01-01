@@ -25,8 +25,8 @@ class Path
 	 */
 	public function getPos($a2, $a3){
 		$v4 = $this->nodes[$a3];
-		$v5 = (int)($a2->width + 1.0); // vcvts_n_f32_s32 truncation
-		return new Vector3($v4->xCoord + $v5, $v4->yCoord, $v4->zCoord + $v5);
+		$offset = (int)($a2->width + 1.0) * 0.5;
+		return new Vector3($v4->xCoord + $offset, $v4->yCoord, $v4->zCoord + $offset);
 	}
 
 	public function currentPos($a2 = null){

@@ -2121,15 +2121,6 @@ class Player{
 	}
 	
 	public function entityTick(){
-		if($this->entity instanceof Entity && $this->entity->riding != 0 && $this->isSneaking){
-			//Player::rideTick: sneaking dismounts
-			$this->entity->setRiding(null);
-			$this->isSneaking = false;
-			if($this->entity->crouched){
-				$this->entity->crouched = false;
-				$this->entity->updateMetadata();
-			}
-		}
 		if($this->foodData instanceof SimpleFoodData){
 			$this->foodData->tick($this);
 		}
@@ -3316,12 +3307,23 @@ class Player{
 						$this->entity->setRiding(null);
 						break;
 					}
+					if($packet->isSneaking){
+						//sneak input while riding dismounts without putting the player in sneak state
+						$this->entity->setRiding(null);
+						$this->isSneaking = false;
+						$this->isJumping = false;
+						if($this->entity->crouched){
+							$this->entity->crouched = false;
+							$this->entity->updateMetadata();
+						}
+						break;
+					}
 					if($packet->moveStrafe >= -1.0 && $packet->moveStrafe <= 1.0) $this->entity->moveStrafing = $packet->moveStrafe;
 					if($packet->moveForward >= -1.0 && $packet->moveForward <= 1.0) $this->entity->moveForward = $packet->moveForward;
 					$this->isJumping = $packet->isJumping;
-					$this->isSneaking = $packet->isSneaking;
-					if($this->entity->crouched !== (bool) $this->isSneaking){
-						$this->entity->crouched = (bool) $this->isSneaking;
+					$this->isSneaking = false;
+					if($this->entity->crouched){
+						$this->entity->crouched = false;
 						$this->entity->updateMetadata();
 					}
 				}

@@ -119,6 +119,7 @@ abstract class Living extends Entity implements Pathfindable{
 			}else{
 				$this->ai->updateTasks();
 			}
+			if($this->closed) return;
 		}
 		if(self::$pathfinderTest){
 			if(!$this->hasPath()){

@@ -5,7 +5,7 @@ class NetherReactorPattern
 	public $pattern = [];
 	public function __construct(){
 		$gold = GOLD_BLOCK;
-		$stone = STONE_BRICK;
+		$stone = COBBLESTONE;
 		$reactor = NETHER_REACTOR;
 		$pattern = array_fill(0, 27, 0);
 		$pattern[1] = $stone;

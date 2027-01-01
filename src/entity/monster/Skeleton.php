@@ -18,9 +18,11 @@ class Skeleton extends Monster{
 	public $skyCheckCounter = 0;
 	public function updateBurning(){
 		++$this->skyCheckCounter;
-		if($this->skyCheckCounter % 2 != 0 && $this->level->isDay() && $this->getBrightness(1) > 0.5 && !$this->isOnFire()){
+		if(($this->skyCheckCounter & 1) != 0 && !$this->inWater && !$this->isOnFire() && $this->level->isDay() && $this->getBrightness(1) > 0.5){
 			if($this->level->canSeeSky((int) floor($this->x), (int) floor($this->y), (int) floor($this->z))){
 				$this->setOnFire(8);
+				$this->updateMetadata();
+				return true;
 			}
 		}
 		return false;
@@ -46,7 +48,6 @@ class Skeleton extends Monster{
 				$targetHead = $a2->isPlayer() ? 0.12 : $a2->height * 0.85; //vanilla Player::getHeadHeight() = 0.12, Mob::getHeadHeight() = entityHeight * 0.85
 				$v9 = (($a2->y + $targetHead) - 0.7) - $posY;
 				$v10 = sqrt(($xd * $xd) + ($zd * $zd));
-				$this->level->playSound($this->x, $this->y, $this->z, "random.bow", 1.0, 1.0 / (($this->random->nextFloat() * 0.4) + 0.8));
 				$d = [
 					"x" => $this->x - cos(deg2rad($this->yaw)) * 0.16,
 					"y" => $posY,

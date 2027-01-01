@@ -61,15 +61,15 @@ abstract class Projectile extends Entity{
 			$nrmY = $d1 / $v10;
 			$nrmZ = $d2 / $v10;
 		}
-		$mx = $nrmX + $this->random->nextGaussian() * 0.0075 * $f1 * $f;
-		$my = $nrmY + $this->random->nextGaussian() * 0.0075 * $f1 * $f;
-		$mz = $nrmZ + $this->random->nextGaussian() * 0.0075 * $f1 * $f;
+		$mx = ($nrmX + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
+		$my = ($nrmY + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
+		$mz = ($nrmZ + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
 		$this->speedX = $mx;
 		$this->speedY = $my;
 		$this->speedZ = $mz;
-		$v19 = sqrt($this->speedX * $this->speedX + $this->speedZ * $this->speedZ);
-		$this->yaw = (atan2($this->speedX, $this->speedZ) * 180.0) / M_PI;
-		$this->pitch = (atan2($my * $f, $v19) * 180.0) / M_PI;
+		$v19 = sqrt($mx * $mx + $mz * $mz);
+		$this->yaw = (atan2($mx, $mz) * 180.0) / M_PI;
+		$this->pitch = (atan2($my, $v19) * 180.0) / M_PI;
 		$this->updatePosition();
 	}
 

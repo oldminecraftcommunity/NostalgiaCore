@@ -46,7 +46,7 @@ class CakeBlock extends TransparentBlock{
 	}
 	
 	public function onActivate(Item $item, Player $player){
-		if(($player->gamemode & 0x01) === 0x01 && $player->entity instanceof Entity && $player->entity->health > 0 && $player->entity->health < 20){
+		if(($player->gamemode & 0x01) === 0x00 && $player->entity instanceof Entity && $player->entity->health > 0 && $player->entity->health < 20){
 			$player->foodData->eat(2);
 			$v9 = $this->meta + 1;
 			if($v9 <= 5){

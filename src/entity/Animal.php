@@ -57,6 +57,10 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 		return $ret;
 	}
 	
+	public function useNewAi(){
+		return true;
+	}
+
 	public function isBaby(){
 		return $this->getAge() < 0;
 	}

@@ -290,7 +290,7 @@ class Level{
 		$v6 = 127;
 		while(true){
 			$v8 = $this->getMaterial($x, $v6, $z);
-			if(!$v8->blocksMotion() || !$v6){
+			if(!$v8->blocksMotion || !$v6){
 				break;
 			}
 			--$v6;
@@ -299,10 +299,8 @@ class Level{
 			$v11 = $this->level->getBlockID($x, $v6, $z);
 			if($v11){
 				$mat = StaticBlock::getMaterial($v11);
-				if($mat->blocksMotion()){
-					if($mat !== Material::$leaves){
-						return $v6 + 1;
-					}
+				if($mat->blocksMotion && $mat !== Material::$leaves){
+					return $v6 + 1;
 				}
 			}
 			--$v6;

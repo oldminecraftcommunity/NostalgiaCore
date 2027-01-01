@@ -228,7 +228,7 @@ abstract class PathfinderMob extends Creature{
 			$this->yaw = $this->yaw + $this->field_B64;
 			$this->pitch = $this->field_B74;
 		}
-		if($this->isInWater() || $this->isInLava()){
+		if($this->inWater || $this->inLava){
 			$this->ai->mobController->setJumping($this->random->nextFloat() < 0.8);
 		}
 	}
@@ -259,6 +259,8 @@ abstract class PathfinderMob extends Creature{
 				}else{
 					$this->checkCantSeeTarget($target, $v26);
 				}
+				// An attack can remove the mob, e.g. when a creeper explodes.
+				if($this->closed) return;
 			}else{
 				$target = null;
 				$this->attackTarget = 0;
@@ -279,8 +281,6 @@ abstract class PathfinderMob extends Creature{
 			$this->setPath($this->level->findPath($this, $target, 16.0, 1, 0, 0, 1));
 		}
 		$v9 = (int)floor($this->boundingBox->minY + 0.5);
-		$inWater = $this->isInWater();
-		$inLava = $this->isInLava();
 		$this->pitch = 0.0;
 		if($this->path !== null && $this->random->nextInt(100)){
 			$isPathing = false;
@@ -347,7 +347,7 @@ LABEL_62:
 				$this->ai->mobController->setJumping(true);
 			}
 
-			if($this->random->nextFloat() < 0.8 && ($inWater || $inLava)){
+			if(($this->inWater || $this->inLava) && $this->random->nextFloat() < 0.8){
 				$this->ai->mobController->setJumping(true);
 			}
 		}else{

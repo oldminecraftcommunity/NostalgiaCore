@@ -13,16 +13,28 @@ class NetherReactorTile extends Tile
 		if($this->isInitialized){
 			$this->progress = (int) ($this->data["Progress"] ?? 0);
 			$this->hasFinished = (int) ($this->data["HasFinished"] ?? 0);
+			$this->field_60 = (int) ($this->data["Wave"] ?? 0);
+			if(!$this->hasFinished) $this->level->setNightMode(1);
+			$this->scheduleUpdate();
 		}
-		if($this->isInitialized && !$this->hasFinished){
-			$this->server->schedule(1, [$this, "update"], [], false);
+	}
+
+	private function scheduleUpdate(){
+		$this->server->schedule($this->hasFinished ? 20 : 1, [$this, "update"]);
+	}
+
+	public function close(){
+		if(!$this->closed && $this->isInitialized && !$this->hasFinished){
+			$this->level->setNightMode(0);
 		}
+		parent::close();
 	}
 	
 	public function saveState(){
 		$this->data["IsInitialized"] = $this->isInitialized;
 		$this->data["Progress"] = $this->progress;
 		$this->data["HasFinished"] = $this->hasFinished;
+		$this->data["Wave"] = $this->field_60;
 	}
 	
 	public function setTile($x, $y, $z, $id){
@@ -141,13 +153,13 @@ class NetherReactorTile extends Tile
 	public function tickGlowingRedstoneTransformation($a2){
 		switch($a2){
 			case 2:
-				$this->turnLayerToGlowingObsidian(0, STONE_BRICK);
+				$this->turnLayerToGlowingObsidian(0, COBBLESTONE);
 				break;
 			case 3:
-				$this->turnLayerToGlowingObsidian(1, STONE_BRICK);
+				$this->turnLayerToGlowingObsidian(1, COBBLESTONE);
 				break;
 			case 4:
-				$this->turnLayerToGlowingObsidian(2, STONE_BRICK);
+				$this->turnLayerToGlowingObsidian(2, COBBLESTONE);
 				break;
 			case 7:
 				$this->turnLayerToGlowingObsidian(0, GOLD_BLOCK);
@@ -220,12 +232,14 @@ class NetherReactorTile extends Tile
 		$this->buildCrockedRoofVolume(false, $x, $y + 11, $z, 3, 14, NETHERRACK);
 	}
 	public function lightItUp($x, $y, $z){
+		if($this->isInitialized) return;
 		$this->field_60 = 0;
 		NetherReactorBlock::setPhase($this->level, $x, $y, $z, 1);
 		$this->isInitialized = 1;
 		$this->buildDome($x, $y, $z);
 		$this->level->setNightMode(1);
 		$this->saveState();
+		$this->scheduleUpdate();
 	}
 	public function deterioateCrockedRoofVolume($a2, $a3, $a4, $a5, $a6, $a7, $a8){
 		for($i = -$a6; $i <= $a6; ++$i){
@@ -286,7 +300,7 @@ class NetherReactorTile extends Tile
 	public function playersAreCloseBy(){
 		$bb = (new AxisAlignedBB($this->x, $this->y, $this->z, $this->x, $this->y, $this->z))->grow(40, 40, 40);
 		foreach($this->level->getEntitiesInAABB($bb) as $e){
-			if($e->isPlayer() && !$e->dead && $e->distanceTo($this->x, $this->y, $this->z) < 40){
+			if($e->isPlayer() && !$e->dead && $e->distanceSquared($this) < 40 * 40){
 				return true;
 			}
 		}
@@ -314,20 +328,22 @@ class NetherReactorTile extends Tile
 		}
 	}
 	public function update(){
-		if($this->closed === true){
+		if($this->closed || !$this->isInitialized){
 			return false;
 		}
-		if($this->progress < 0){
+		if($this->hasFinished && !$this->level->level->isChunkLoaded($this->x >> 4, $this->z >> 4)){
+			$this->scheduleUpdate();
+			return true;
+		}
+		if($this->progress < 0 || $this->level->getTile($this->x, $this->y, $this->z) != NETHER_REACTOR){
 			$this->close();
 			return false;
 		}
-		if(!$this->isInitialized || $this->hasFinished){
-			if($this->hasFinished && !($this->progress % 20)){
-				if($this->playersAreCloseBy()){
-					$this->trySpawnPigZombies(2, 3);
-				}else{
-					$this->killPigZombies();
-				}
+		if($this->hasFinished){
+			if($this->playersAreCloseBy()){
+				$this->trySpawnPigZombies(2, 3);
+			}else{
+				$this->killPigZombies();
 			}
 		}else{
 			$v3 = $this->progress + 1;
@@ -351,7 +367,7 @@ class NetherReactorTile extends Tile
 			}
 		}
 		$this->saveState();
-		$this->server->schedule($this->hasFinished ? 20 : 1, [$this, "update"], [], false);
+		$this->scheduleUpdate();
 		return true;
 	}
 }

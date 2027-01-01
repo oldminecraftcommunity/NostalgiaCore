@@ -99,7 +99,7 @@ class PathFinder
 		$this->heap->clear();
 		$this->nodes = [];
 		$v33 = $this->field_36;
-		if($this->field_37 && $a2->isInWater()){
+		if($this->field_37 && $a2->inWater){
 			$minY = (int)$a2->boundingBox->minY;
 			$v25 = (int)floor($a2->x);
 			$v26 = (int)floor($a2->z);
@@ -271,10 +271,13 @@ LABEL_9:
 		return $r;
 	}
 
-	/**
-	 * vanilla Tile::isPathfindable - !material->blocksMotion()
-	 */
 	private function isPathfindableTile($blockID, $x, $y, $z){
+		if($blockID == WOOD_DOOR_BLOCK || $blockID == IRON_DOOR_BLOCK){
+			return DoorBlock::isOpen($this->levelSource, $x, $y, $z);
+		}
+		if($blockID == FENCE_GATE || $blockID == TRAPDOOR){
+			return ($this->levelSource->level->getBlockDamage($x, $y, $z) & 4) != 0;
+		}
 		$mat = StaticBlock::getMaterial($blockID);
 		if($mat === null) return true;
 		return !$mat->blocksMotion;
@@ -293,12 +296,16 @@ LABEL_9:
 					if($v10 > 0){
 						if($v10 == TRAPDOOR){
 							$v8 = 1; // vanilla LABEL_11
-						}elseif($v10 == WATER || $v10 == STILL_WATER){
+						}else if($v10 == WATER || $v10 == STILL_WATER){
 							if($this->field_36){
 								return -1;
 							}
 							$v8 = 1;
-						}elseif(!$this->field_34 && $v10 == WOOD_DOOR_BLOCK){
+						}else if($v10 == LAVA || $v10 == STILL_LAVA){
+							if(!$a2->inLava){
+								return -2;
+							}
+						}else if(!$this->field_34 && $v10 == WOOD_DOOR_BLOCK){
 							return 0;
 						}
 						// v14 = Tile::tiles[v9]
@@ -309,12 +316,7 @@ LABEL_9:
 							if($v10 == TRAPDOOR){
 								return -4;
 							}
-							if(StaticBlock::getMaterial($v10) !== Material::$lava){
-								return 0;
-							}
-							if(!$a2->isInLava()){
-								return -2;
-							}
+							return 0;
 						}
 					}
 				}

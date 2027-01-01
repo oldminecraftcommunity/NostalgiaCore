@@ -19,7 +19,17 @@ class RailLogic
 		$meta = $level->level->getBlockDamage($x, $y, $z);
 		$this->canRotate = ($id === POWERED_RAIL);
 		
-		$this->updateConnections($meta);
+		$this->updateConnections($this->canRotate ? ($meta & 7) : $meta);
+	}
+
+	private function setDirection($direction, $force = false){
+		$meta = $this->level->level->getBlockDamage($this->x, $this->y, $this->z);
+		if($this->canRotate){
+			$direction |= $meta & 8;
+		}
+		if(!$force && $direction == $meta) return false;
+		$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $direction, true);
+		return true;
 	}
 	public function getRail($v){
 		$x = (int) $v->x;
@@ -165,8 +175,7 @@ class RailLogic
 		}
 		
 		$this->updateConnections($v11);
-		if($v4 || $this->level->level->getBlockDamage($this->x, $this->y, $this->z) != $v11){
-			$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $v11, true);
+		if($this->setDirection($v11, $v4)){
 			foreach($this->railPositions as $rpos){
 				$logic = $this->getRail($rpos);
 				if($logic !== null){
@@ -223,7 +232,7 @@ class RailLogic
 		}elseif($v9 === -1){
 			$v9 = 0;
 		}
-		$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $v9, true);
+		$this->setDirection($v9);
 	}
 	
 	public function updateConnections($meta){

@@ -19,16 +19,11 @@ class Zombie extends Monster{
 	public $skyCheckCounter = 0;
 	public function updateBurning(){
 		++$this->skyCheckCounter;
-		if(($this->skyCheckCounter & 1) != 0 && $this->level->isDay() && !$this->isBaby()){
-			if($this->getBrightness(1.0) > 0.5){
-				if(!$this->isOnFire()){
-					$x = (int) floor($this->x);
-					$y = (int) floor($this->y);
-					$z = (int) floor($this->z);
-					if($this->level->canSeeSky($x, $y, $z)){
-						$this->setOnFire(8);
-					}
-				}
+		if(($this->skyCheckCounter & 1) != 0 && !$this->inWater && !$this->isOnFire() && $this->level->isDay() && $this->getBrightness(1) > 0.5){
+			if($this->level->canSeeSky((int) floor($this->x), (int) floor($this->y), (int) floor($this->z))){
+				$this->setOnFire(8);
+				$this->updateMetadata();
+				return true;
 			}
 		}
 		return false;

@@ -60,7 +60,7 @@ class PrimedTNT extends Entity{
 		$this->updateMetadata();
 		if($this->data["fuse"] <= 0){
 			$this->close();
-			$explosion = new Explosion($this, 3.1);
+			$explosion = new Explosion($this, $this->data["power"]);
 			$explosion->explode();
 		}
 		

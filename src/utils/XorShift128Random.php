@@ -7,7 +7,7 @@ class XorShift128Random{
 	private $nextNextGaussian = 0;
 	
 	public function __construct($seed = null){
-		$this->setSeed($seed === null ? microtime(true) : $seed);
+		$this->setSeed($seed ?? random_int(0, 0x7fffffff));
 	}
 
 	public function nextGaussian(){

@@ -4,7 +4,7 @@ class PoweredRailBlock extends RailBaseBlock{
 	public static $blockID;
 	public static $canRotate = true;
 	public function __construct($meta = 0){
-		parent::__construct(POWERED_RAIL, 0, "PoweredRailBlock");
+		parent::__construct(POWERED_RAIL, $meta, "PoweredRailBlock");
 		$this->isFullBlock = false;		
 		$this->isSolid = false;
 		$this->hardness = 3.5;
@@ -14,7 +14,15 @@ class PoweredRailBlock extends RailBaseBlock{
 	
 	public static function isSameRailWithPower(Level $level, $x, $y, $z, $a6, $a7, $a8){
 		if($level->level->getBlockID($x, $y, $z) == static::$blockID){
-			$level->level->getBlockDamage($x, $y, $z);
+			$meta = $level->level->getBlockDamage($x, $y, $z);
+			$dir = $meta & 7;
+			$axis = ($dir == 0 || $dir == 4 || $dir == 5) ? 0 : 1;
+			if($axis === $a8){
+				if($level->hasNeighborSignal($x, $y, $z)){
+					return true;
+				}
+				return static::findPoweredRailSignal($level, $x, $y, $z, $meta, $a6, $a7 + 1);
+			}
 		}
 		return false;
 	}
@@ -102,8 +110,11 @@ class PoweredRailBlock extends RailBaseBlock{
 	}
 	
 	public static function updateState(Level $level, $x, $y, $z, $a6, $a7, $a8){
-		if($level->hasNeighborSignal($x, $y, $z) || static::findPoweredRailSignal($level, $x, $y, $z, $a6, true, 0) || static::findPoweredRailSignal($level, $x, $y, $z, $a6, false, 0)){
-			$level->fastSetBlockUpdateMeta($x, $y, $z, $a7, true);
+		$powered = $level->hasNeighborSignal($x, $y, $z)
+			|| static::findPoweredRailSignal($level, $x, $y, $z, $a6, true, 0)
+			|| static::findPoweredRailSignal($level, $x, $y, $z, $a6, false, 0);
+		if($powered !== (($a6 & 8) != 0)){
+			$level->fastSetBlockUpdateMeta($x, $y, $z, $a7 | ($powered ? 8 : 0), true);
 			$level->updateNeighborsAt($x, $y - 1, $z, static::$blockID);
 			if(($a7 - 2) >= 0 && ($a7 - 2) <= 3){
 				$level->updateNeighborsAt($x, $y + 1, $z, static::$blockID);

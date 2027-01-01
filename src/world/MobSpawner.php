@@ -34,24 +34,12 @@ class MobSpawner{
 		if($source === null){
 			return false;
 		}
-		$sx = (is_object($source) && isset($source->entity) && is_object($source->entity)) ? $source->entity : $source;
-		$v4 = $living->removeWhenFarAway();
-		$v5 = $sx->x - $living->x;
-		$posZ = $sx->z;
-		$v7 = $sx->y - $living->y;
-		$v8 = $v4;
-		$v9 = (($v7 * $v7) + ($v5 * $v5)) + (($posZ - $living->z) * ($posZ - $living->z));
-		if($v4){
-			if($v9 > 9216.0){
-				return true;
-			}
-		}
-		if($living->noActionTime <= 600 || ($living->random->nextInt() % 0x320) || !$v8 || $v9 <= 1024.0){
+		$distance = $living->distanceSquared($source->entity);
+		if(!$living->removeWhenFarAway() || $distance <= 32 * 32){
 			$living->noActionTime = 0;
-		}else{
-			return true;
+			return false;
 		}
-		return false;
+		return $distance > 96 * 96 || ($living->noActionTime > 600 && $living->random->nextInt(800) == 0);
 	}
 	
 	/**
@@ -273,10 +261,10 @@ class MobSpawner{
 		$chunkKeys = array_keys(self::$chunksToPoll);
 		$chunkCount = count($chunkKeys);
 		$v17 = 0;
-		$v38 = 0;
+		$spawned = 0;
 		while(true){
 			if($v17 >= 3){
-				return $v38;
+				return $spawned;
 			}
 			$v18 = MobCategory::$values[$v17];
 			if($v18->field_10){
@@ -365,16 +353,15 @@ class MobSpawner{
 													$v29 = $level->random->nextFloat();
 													$v30 = self::addMob($level, $v28, $v22, $v24, $v23, $v29 * 360.0, 0.0, false);
 													if($v30){
+														++$spawned;
 														++$v41;
 														if(++$v39 >= $v28->getMaxSpawnClusterSize()){
-															$v38 += $v39;
 															$restart28 = true;
 															break;
 														}
 													}else{
 														$v28->close();
 													}
-													$v38 += $v39;
 												}
 											}
 										}

@@ -19,7 +19,7 @@ class SnowLayerBlock extends FlowableBlock{
 		if($id <= 0 || !StaticBlock::getIsFullBlock($id)){
 			return false;
 		}
-		return $level->getMaterial($x, $y - 1, $z)->blocksMotion();
+		return $level->getMaterial($x, $y - 1, $z)->blocksMotion;
 	}
 	
 	public function place(Item $item, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){

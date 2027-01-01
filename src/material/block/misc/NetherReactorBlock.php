@@ -61,6 +61,7 @@ class NetherReactorBlock extends SolidBlock{
 		$x = $this->x;
 		$y = $this->y;
 		$z = $this->z;
+		if($level->level->getBlockDamage($x, $y, $z) != 0) return false;
 		$pattern = new NetherReactorPattern();
 		for($yy = 0; $yy != 3; ++$yy){
 			for($v14 = 0; $v14 != 3; ++$v14){
@@ -93,6 +94,10 @@ class NetherReactorBlock extends SolidBlock{
 		return false;
 	}
 	
+	public function onBreak(Item $item, Player $player){
+		return $this->level->setBlock($this, new AirBlock(), true, true, true);
+	}
+
 	public function getDrops(Item $item, Player $player){
 		if($item->getPickaxeLevel() >= 1){
 			return [[NETHER_REACTOR, 0, 1]];

@@ -26,11 +26,14 @@ class TaskEatTileGoal extends TaskBase
 		{
 			//Ported from EatTileGoal::tick (MCPE 0.8.1)
 			$v4 = (int) floor($ai->entity->x);
-			$v5 = (int) floor($ai->entity->y) - 1;
+			$v5 = (int) floor($ai->entity->y);
 			$v6 = (int) floor($ai->entity->z);
-			$v7 = $ai->entity->level->level->getBlockID($v4, $v5, $v6);
-			if($v7 === GRASS){
-				$ai->entity->level->fastSetBlockUpdate($v4, $v5, $v6, DIRT, 0, true);
+			[$id, $meta] = $ai->entity->level->level->getBlock($v4, $v5, $v6);
+			if($id === TALL_GRASS && $meta == 1){
+				$ai->entity->level->fastSetBlockUpdate($v4, $v5, $v6, AIR, 0, true);
+				$ai->entity->eatGrass();
+			}else if($ai->entity->level->level->getBlockID($v4, $v5 - 1, $v6) === GRASS){
+				$ai->entity->level->fastSetBlockUpdate($v4, $v5 - 1, $v6, DIRT, 0, true);
 				$ai->entity->eatGrass();
 			}
 		}

@@ -271,7 +271,7 @@ class Minecart extends Vehicle{
 				$this->speedX = $v63;
 			}else if($meta == 0){
 				if($this->level->isSolidBlockingTile($x, $y, $z - 1)){
-					return;
+					$v64 = 0.02;
 				}else{
 					if(!$this->level->isSolidBlockingTile($x, $y, $z + 1)){
 						return;
