@@ -12,96 +12,228 @@ class NetherReactorBlock extends SolidBlock{
 		$this->lightBlock = 255;
 	}
 	
-	public static function allPlayersCloseToReactor(Level $level, $x, $y, $z){
-		$xmin = $x - 5;
-		$ymin = $y - 1;
-		$xmax = $x + 5;
-		$ymax = $y + 1;
-		foreach($level->players as $player){
-			$e = $player->entity;
-			if($e->x < $xmin) return false;
-			if($e->x > $xmax) return false;
-			$v14 = $e->y - $e->getRidingHeight();
-			if($v14 < $ymin) return false;
-			if($v14 > $ymax) return false;
-			if($e->z < ($z - 5)) return false;
-			if($e->z > ($z + 5)) return false;
-		}
-		return true;
-	}
-	
-	public static function canSpawnStartNetherReactor(Level $level, $x, $y, $z, Player $player){
-		if(!self::allPlayersCloseToReactor($level, $x, $y, $z)){
-			$player->sendChat("All players need to be close to the reactor.");
-			return false;
-		}
-		if($y > 100){
-			$player->sendChat("The nether reactor needs to be built lower down.");
-			return false;
-		}
-		if($y <= 1){
-			$player->sendChat("The nether reactor needs to be built higher up.");
-			return false;
-		}
-		return true;
-	}
-	
-	public static function setPhase(Level $level, $x, $y, $z, $phase){
-		if($level->level->getBlockDamage($x, $y, $z) != $phase){
-			$level->fastSetBlockUpdateMeta($x, $y, $z, $phase, false);
-		}
-	}
-	
 	public function onActivate(Item $item, Player $player){
-		if(!NetherReactorBlock::$enableReactor) return false;
-		if($player->gamemode === CREATIVE){
-			return false;
-		}
-		$level = $this->level;
-		$x = $this->x;
-		$y = $this->y;
-		$z = $this->z;
-		if($level->level->getBlockDamage($x, $y, $z) != 0) return false;
-		$pattern = new NetherReactorPattern();
-		for($yy = 0; $yy != 3; ++$yy){
-			for($v14 = 0; $v14 != 3; ++$v14){
-				for($v12 = 0; $v12 != 3; ++$v12){
-					$i = $level->level->getBlockID($x - 1 + $v14, $y - 1 + $yy, $z - 1 + $v12);
-					if($i != $pattern->getTileAt($yy, $v14, $v12)){
-						$player->sendChat("Not the correct pattern!");
-						return false;
-					}
-				}
-			}
-		}
-		if(self::canSpawnStartNetherReactor($level, $x, $y, $z, $player)){
-			$player->sendChat("Active!");
-			$api = ServerAPI::request()->api->tile;
-			$te = $api->get(new Position($x, $y, $z, $level));
-			if(!($te instanceof NetherReactorTile) || $te->class !== TILE_NETHER_REACTOR){
-				$te = $api->add($level, TILE_NETHER_REACTOR, $x, $y, $z, [
-					"id" => TILE_NETHER_REACTOR,
-					"x" => $x,
-					"y" => $y,
-					"z" => $z,
-				]);
-			}
-			if($te instanceof NetherReactorTile){
-				$te->lightItUp($x, $y, $z);
-			}
+		//if(($item->getID() === IRON_SWORD || $item->getID() === WOODEN_SWORD || $item->getID() === STONE_SWORD || $item->getID() === DIAMOND_SWORD || $item->getID() === GOLD_SWORD) /*&& $player->gamemode === 0*/){
+		if($this->getMetadata() === 0 && $this->isCorrect($this->getX(),$this->getY(),$this->getZ()) && $this->getY() < 101 && NetherReactorBlock::$enableReactor){
+			NetherReactorStructure::buildReactor($this->level, $this->getX(),$this->getY(),$this->getZ());
+			$this->meta = 1;
+			$this->level->setBlock($this,$this);
+			$server = ServerAPI::request();
+			$server->schedule(40, array($this, "glow"), 1);
+			$server->schedule(60, array($this, "glow"), 2);
+			$server->schedule(80, array($this, "glow"), 3);
+			$server->schedule(140, array($this, "glow"), 4);
+			$server->schedule(200, array($this, "spawnItems"), [0,15,2,true]); //200
+			$server->schedule(260, array($this, "spawnItems"), [0,15,"checkPigmen",true]);
+			$server->schedule(300, array($this, "spawnItems"), [0,15,"checkPigmen",true]);
+			$server->schedule(340, array($this, "spawnItems"), [11,20,"checkPigmen",false]);
+			$server->schedule(400, array($this, "spawnItems"), [0,10,"checkPigmen",false]);
+			$server->schedule(500, array($this, "spawnItems"), [17,32, "checkPigmen",false]); //500
+			$server->schedule(580, array($this, "spawnItems"), [17,32, "checkPigmen",false]);
+			$server->schedule(620, array($this, "spawnItems"), [1,32, "checkPigmen",false]);
+			$server->schedule(660, array($this, "spawnItems"), [1,32,"checkPigmen",false]);
+			$server->schedule(700, array($this, "spawnItems"), [1,32,"checkPigmen",false]);
+			$server->schedule(860, array($this, "glow"), 5);
+			$server->schedule(880, array($this, "glow"), 6);
+			$server->schedule(900, array($this, "glow"), 7);
+			$server->schedule(920, array($this, "destroy"));
 			return true;
 		}
-		return false;
+		//}
+		
 	}
 	
-	public function onBreak(Item $item, Player $player){
-		return $this->level->setBlock($this, new AirBlock(), true, true, true);
+	public function destroy(){
+		$this->level->setBlock(new Vector3($this->x, $this->y, $this->z),new NetherReactorBlock(2));
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 0, 17, 16, 2, 34, 1, 0, 17, 1);
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 1, 16, 1, 2, 34, 1, 0, 17, 16);
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 3, 14, 10, 8, 34, 1, 3, 14, 1);
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 4, 13, 1, 8, 34, 1, 3, 14, 10);
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 5, 12, 6, 14, 34, 1, 5, 12, 1);
+		$this->decay($this->x-8, $this->y-3, $this->z-8, 6, 11, 1, 14, 34, 1, 5, 12, 16);	
 	}
-
+	
 	public function getDrops(Item $item, Player $player){
 		if($item->getPickaxeLevel() >= 1){
 			return [[NETHER_REACTOR, 0, 1]];
 		}
-		return [];
 	}
+	
+	private function decay($x, $y, $z, $aOne, $aTwo, $aThree, $bOne, $bTwo, $bThree, $cOne, $cTwo, $cThree) {
+		for($a = $aOne; $a < $aTwo; $a += $aThree) {
+			for($b = $bOne; $b < $bTwo; $b += $bThree) {
+				for($c = $cOne; $c < $cTwo; $c += $cThree) {
+					if ($this->level->level->getBlockID($x+$a, $y+$b, $z+$c) === NETHERRACK && lcg_value() > 0.75){
+						$this->level->fastSetBlockUpdate($x+$a, $y+$b, $z+$c, 0, 0);
+					}
+				}
+			}
+		}
+	}
+	
+	private function pigmenCheck($x,$y,$z) {
+		$pigCount = 0;
+		$server = ServerAPI::request();
+		$allEntities = $server->api->entity->entities;
+		foreach($allEntities as $entity) {
+			if($entity->type === MOB_PIGMAN && $entity->x < $x + 8 && $entity->x > $x - 8 && $entity->z < $z + 8 && $entity->z > $z - 8 && $entity->y > $y - 2 && $entity->y < $y + 3){
+				$pigCount += 1;
+			}
+		}
+		return $pigCount < 3 ? $pigCount < 2 ? 2 : 1 : 0;
+	}
+	public function spawnItems($data) {
+		$x = $this->x;
+		$y = $this->y;
+		$z = $this->z;
+		$minAmount = $data[0];
+		$maxAmount = $data[1];
+		$pigmen = $data[2] === "checkPigmen" ? $this->pigmenCheck($x, $y, $z) : $data[2];
+		$forceAmount = $data[3];
+		$server = ServerAPI::request();
+		if(!$forceAmount){
+			$spawnNumber = $minAmount + floor(lcg_value()*($maxAmount-$minAmount+1));
+		}
+		else{
+			$spawnNumber = $maxAmount;
+		}
+		for($i = 0; $i < $spawnNumber; $i++) {
+			$randomRange = floor(lcg_value()*5+3);
+			$shiftX = cos(floor(lcg_value()*360)*(pi()/180));
+			$shiftZ = sin(floor(lcg_value()*360)*(pi()/180));
+			if(Utils::chance(5)) $randomID = $this->rarePossibleLoot[array_rand($this->rarePossibleLoot)];
+			else $randomID = $this->possibleLoot[array_rand($this->possibleLoot)];
+			$server->api->entity->drop(new Position($x+($shiftX*$randomRange)+0.5, $y, $z+($shiftZ*$randomRange)+0.5, $this->level), BlockAPI::getItem($randomID, 0, 1));
+		}
+		for($i = 0; $i < $pigmen; $i++) {
+			$randomRange = floor(lcg_value()*5+3);
+			$shiftX = cos(floor(lcg_value()*360)*(pi()/180));
+			$shiftZ = sin(floor(lcg_value()*360)*(pi()/180));
+			$data = array(
+					"x" => $x+($shiftX*$randomRange)+0.5,
+					"y" => $y,
+					"z" => $z+($shiftZ*$randomRange)+0.5,
+				);
+			$e = $server->api->entity->add($this->level, ENTITY_MOB, MOB_PIGMAN, $data);
+			$server->api->entity->spawnToAll($e);
+		}
+	}
+	public function glow($part){
+		$x = $this->x;
+		$y = $this->y;
+		$z = $this->z;
+		switch($part){
+			case 1:
+				$this->level->setBlock(new Vector3($x, $y-1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y-1, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y-1, $z-1),new GlowingObsidianBlock);
+				break;
+			case 2:
+				$this->level->setBlock(new Vector3($x+1, $y, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y, $z-1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y, $z-1),new GlowingObsidianBlock);
+				break;
+			case 3:
+				$this->level->setBlock(new Vector3($x, $y+1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y+1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y+1, $z),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y+1, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y+1, $z-1),new GlowingObsidianBlock);
+				break;
+			case 4:
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z-1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z+1),new GlowingObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z-1),new GlowingObsidianBlock);
+				break;
+			case 5:
+				$this->level->setBlock(new Vector3($x, $y+1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y+1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y+1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y+1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y+1, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y+1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y+1, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y+1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y+1, $z-1),new ObsidianBlock);
+				break;
+			case 6:
+				$this->level->setBlock(new Vector3($x, $y, $z), new NetherReactorBlock(2));
+				$this->level->setBlock(new Vector3($x+1, $y, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y, $z-1),new ObsidianBlock);
+				break;
+			case 7:
+				$this->level->setBlock(new Vector3($x, $y-1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y-1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x, $y-1, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x+1, $y-1, $z-1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z+1),new ObsidianBlock);
+				$this->level->setBlock(new Vector3($x-1, $y-1, $z-1),new ObsidianBlock);
+				break;
+		}
+	}
+	private function isCorrect($x, $y, $z){
+		$offsetX = -1;
+		$offsetZ = -1;
+		foreach($this->core as $yOffset => $layer){
+			foreach($layer as $line){
+				foreach(str_split($line) as $char){
+					$b = $this->level->level->getBlockID($x + $offsetX, $y + $yOffset, $z + $offsetZ);
+					switch($char){
+						case "G":
+							if($b === GOLD_BLOCK){
+								break;
+							}
+							return false;
+						case "C":
+							if($b === COBBLESTONE){
+								break;
+							}
+							return false;
+						case "R":
+							if($b === NETHER_REACTOR and $this->level->level->getBlockDamage($x + $offsetX, $y + $yOffset, $z + $offsetZ) === 0){
+								break;
+							}
+							return false;
+						case " ":
+							if($b === 0){
+								break;
+							}
+							return false;
+					}
+					++$offsetX;
+				}
+				++$offsetZ;
+				$offsetX = -1;
+			}
+			$offsetZ = -1;
+		}
+		return true;
+	}
+	
+	private $possibleLoot = [
+		GLOWSTONE_DUST, QUARTZ, CACTUS, SUGARCANE, BROWN_MUSHROOM, RED_MUSHROOM, PUMPKIN_SEEDS, MELON_SEEDS
+	];
+	
+	private $rarePossibleLoot = [
+		BOW, BED, BOWL, ARROW, WOODEN_DOOR, FEATHER, PAINTING, BONE, DANDELION
+	];
+	
+	private $core = [
+		-1 => ["GCG", "CCC", "GCG"],
+		0 => ["C C", " R ", "C C",],
+		1 =>[" C ", "CCC", " C "]
+	];
 }
