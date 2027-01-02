@@ -121,10 +121,12 @@ class MobController
 	}
 	
 	public function updateHeadYaw(){
+		// MCPE 0.8.1 uses BodyControl for animals, with separate walking and body yaw.
+		$isAnimal = $this->entity instanceof Animal;
 		$diffX = $this->entity->x - $this->entity->lastX;
 		$diffZ = $this->entity->z - $this->entity->lastZ;
 		if(($diffX*$diffX + $diffZ*$diffZ) > 0.00000025){
-			$this->entity->renderYawOffset = $this->entity->yaw;
+			$this->entity->renderYawOffset = $isAnimal ? self::limitAngle($this->entity->renderYawOffset, $this->entity->yaw, 10) : $this->entity->yaw;
 			$this->entity->headYaw = self::limitAngle2($this->entity->renderYawOffset, $this->entity->headYaw, 75);
 			$this->headYaw = $this->entity->headYaw;
 			$this->someTicker = 0;
@@ -141,6 +143,9 @@ class MobController
 				}
 			}
 			$this->entity->renderYawOffset = self::limitAngle2($this->entity->headYaw, $this->entity->renderYawOffset, $v5);
+			if($isAnimal){
+				$this->entity->yaw = $this->entity->renderYawOffset;
+			}
 		}
 	}
 	
