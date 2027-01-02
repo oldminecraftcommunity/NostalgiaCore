@@ -65,8 +65,9 @@ class MobSpawner{
 	public static function addMob(Level $level, $entity, $x, $y, $z, $yaw, $pitch, $force){
 		$entity->moveTo($x, $y, $z, $yaw, $pitch);
 		if($force || $entity->canSpawn()){
-			$level->addEntity($entity);
+			// addEntity sends the initial age and color to nearby players.
 			self::finalizeMobSettings($entity, $level, $x, $y, $z);
+			$level->addEntity($entity);
 			return true;
 		}
 		return false;
@@ -182,9 +183,9 @@ class MobSpawner{
 									continue;
 								}
 								$mob->moveTo($v35 + 0.5, $top, $v50 + 0.5, $a8->nextFloat() * 360.0, 0.0);
+								self::finalizeMobSettings($mob, $a2, $v35 + 0.5, $top, $v50 + 0.5);
 								$a2->addEntity($mob);
 								$v43 = true;
-								self::finalizeMobSettings($mob, $a2, $v35 + 0.5, $top, $v50 + 0.5);
 							}
 							$v35 += $a8->nextInt(5) - $a8->nextInt(5);
 							$v50 += $a8->nextInt(5) - $a8->nextInt(5);
