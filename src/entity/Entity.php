@@ -265,6 +265,9 @@ class Entity extends Position
 		$this->yaw = $yaw;
 		$this->pitch = $pitch;
 		$this->headYaw = $yaw;
+		if($this instanceof Animal){
+			$this->renderYawOffset = $yaw;
+		}
 		$this->setPos($x, $y2, $z);
 		$this->updateLast();
 	}

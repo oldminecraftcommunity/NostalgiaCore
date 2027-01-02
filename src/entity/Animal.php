@@ -22,6 +22,7 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 			$this->setAge(-24000);
 		}
 		$this->searchForClosestPlayers = true;
+		$this->renderYawOffset = $this->yaw;
 	}
 	
 	public function isPlayerValid(Player $player){
