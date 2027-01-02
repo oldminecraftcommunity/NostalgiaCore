@@ -104,11 +104,12 @@ abstract class Living extends Entity implements Pathfindable{
 	private static $lastPathEID = 10000000;
 	public static $pathfind = true;
 	public function updateEntityMovement(){
+		$oldAi = $this instanceof PathfinderMob && !$this->useNewAi() && !self::$pathfinderTest;
+		$this->moveForward = $this->moveStrafing = 0.0;
 		if(!$this->dead && Entity::$allowedAI && $this->idleTime <= 0 && !self::$pathfinderTest) {
-			if($this instanceof PathfinderMob && !$this->useNewAi()){
-				// vanilla old AI: PathfinderMob::updateAi drives movement directly
-				$this->ai->mobController->externalMove = true;
+			if($oldAi){
 				$this->updateAi();
+				$this->headYaw = $this->yaw;
 			}else{
 				$this->ai->updateTasks();
 			}
@@ -158,7 +159,11 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		//not exactly here
+		if(!$oldAi){
+			$this->ai->mobController->movementTick();
+			$this->ai->mobController->rotateTick();
+		}
+		$this->ai->mobController->jumpTick();
 		if($this->jumping){
 			if(!$this->inWater && !$this->inLava){
 				if($this->onGround && $this->jumpTicks <= 0){
@@ -173,21 +178,14 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		$this->ai->mobController->movementTick();
-		$this->ai->mobController->rotateTick();
-		$this->ai->mobController->jumpTick();
-		
 		if(abs($this->speedX) < self::MIN_POSSIBLE_SPEED) $this->speedX = 0;
 		if(abs($this->speedZ) < self::MIN_POSSIBLE_SPEED) $this->speedZ = 0;
 		if(abs($this->speedY) < self::MIN_POSSIBLE_SPEED) $this->speedY = 0;
 		$this->moveStrafing *= 0.98;
 		$this->moveForward *= 0.98;
-		$savedLandFactor = $this->landMovementFactor;
-		$this->landMovementFactor *= $this->getSpeedModifer();
+		if($oldAi) $this->aiMoveSpeed = $this->getSpeed();
 		$this->moveEntityWithHeading($this->moveStrafing, $this->moveForward);
-		$this->landMovementFactor = $savedLandFactor;
-		//Yaw rotation in 1.5 is handled in a bit different place but hopefully this will work too
-		$this->ai->mobController->updateHeadYaw();
+		if(!$oldAi) $this->ai->mobController->updateHeadYaw();
 		
 		if(self::$entityPushing){
 			$this->pushEntities();
@@ -244,14 +242,9 @@ abstract class Living extends Entity implements Pathfindable{
 			
 			$var8 = 0.16277 / ($friction*$friction*$friction);
 			
-			if($this->onGround){
-				$var5 = $this->getAIMoveSpeed();  //in vanilla it returns either this.seed or calls getBaseSpeed(depending on useNewAi)
-				$var5 *= $var8; //in vanilla it also multiplies by speedModifer
-			}else{
-				$var5 = $this->jumpMovementFactor;
-			}
-			
-			$this->moveFlying($strafe, $forward, $var5);
+			$modifier = $this instanceof PathfinderMob ? $this->getWalkingSpeedModifier() : $this->getSpeedModifer();
+			$acceleration = $this->onGround ? $this->getAIMoveSpeed() * $var8 : $this->jumpMovementFactor;
+			$this->moveFlying($strafe, $forward, $acceleration * $modifier);
 			//recalculating friction, might be not neccessary
 			$friction = 0.91;
 			

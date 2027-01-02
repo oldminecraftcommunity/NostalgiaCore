@@ -24,11 +24,6 @@ class MobController
 	public $moveToX, $moveToY, $moveToZ;
 	public $speedMultiplier;
 	public $updateMove = false;
-	/**
-	 * vanilla old-AI mode: PathfinderMob::updateAi already set
-	 * moveForward/yaw/isJumping directly this tick, don't override them.
-	 */
-	public $externalMove = false;
 	
 	public $lookX, $lookY, $lookZ;
 	public $deltaLookYaw, $deltaLookPitch;
@@ -102,12 +97,9 @@ class MobController
 	}
 	
 	public function movementTick(){
-		if($this->externalMove){
-			$this->externalMove = false;
-			// moveForward/yaw/isJumping were set directly (vanilla updateAi)
-		}elseif($this->updateMove){
+		$this->entity->moveForward = 0;
+		if($this->updateMove){
 			$this->updateMove = false;
-			$this->entity->moveForward = 0;
 			$v1 = floor($this->entity->boundingBox->minY + 0.5);
 			
 			$diffX = $this->moveToX - $this->entity->x;
@@ -119,9 +111,9 @@ class MobController
 			if($v8 >= 0.00000025){
 				$v10 = (atan2($diffZ, $diffX) * 180 / M_PI) - 90;
 				$this->entity->yaw = self::limitAngle($this->entity->yaw, $v10, 30);
-				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed() * $this->entity->getSpeedModifer());
+				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed());
 				
-				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1 && $this->entity->isCollidedHorizontally){
+				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1){
 					 $this->setJumping(true);
 				}
 			}

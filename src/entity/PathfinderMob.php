@@ -309,9 +309,6 @@ LABEL_62:
 				$v15 = $y - $v9;
 				$v16 = atan2($i - $this->z, $x - $this->x);
 				$v17 = (($v16 * 180.0 / M_PI) - 90.0) - $this->yaw;
-				// vanilla: moveForward = getSpeed(); travel applies walkingSpeedModifier.
-				// Server merges the modifier into aiMoveSpeed, so set both.
-				$this->setAIMoveSpeed($this->getSpeed() * $this->getWalkingSpeedModifier());
 				$this->moveForward = $this->getSpeed();
 				while($v17 < -180.0){
 					$v17 = $v17 + 360.0;
