@@ -318,7 +318,7 @@ class Entity extends Position
 			$ents = $this->level->getEntities($this, $this->boundingBox->grow(0.2, 0, 0.2));
 			foreach($ents as $v10){
 				if(!$v10->isPlayer() || !$v10->isSleeping()){
-					if($v10->isPushable()) $v10->push($this);
+					if(!$v10->riding && $v10->isPushable()) $v10->push($this);
 				}
 			}
 		}
@@ -954,8 +954,9 @@ class Entity extends Position
 			if(!$this->isPlayer()){
 				$this->updateLast();
 				$this->updatePosition(); //TODO shouldnt be called in Entity
-				$this->updateEntityMovement();
-				if($this->riding != 0){
+				if($this->riding == 0){
+					$this->updateEntityMovement();
+				}else{
 					$this->handleRiding();
 				}
 			} else{
@@ -1723,6 +1724,7 @@ class Entity extends Position
 			$riding->rider = $this->eid;
 			
 		}
+		$this->moveForward = $this->moveStrafing = 0.0;
 		$this->server->api->dhandle("entity.link", ["rider" => $this->eid, "riding" => $this->riding, "type" => 0]);
 	}
 

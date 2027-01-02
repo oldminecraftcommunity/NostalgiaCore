@@ -173,15 +173,10 @@ class Minecart extends Vehicle{
 		
 		if($this->rider != 0){
 			$rider = $this->level->entityList[$this->rider] ?? false;
-			if($rider instanceof Entity && ($rider->isPlayer() || $rider->class == ENTITY_MOB)){
-				if($rider->moveForward > 0){
-					$v32 = sin($this->yaw * M_PI / 180);
-					$v33 = cos($this->yaw * M_PI / 180);
-					
-					if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
-						$this->speedX -= $v32*0.1;
-						$this->speedZ += $v33*0.1;
-					}
+			if($rider instanceof Entity && $rider->isPlayer() && $rider->moveForward > 0){
+				if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
+					$this->speedX -= sin(deg2rad($rider->yaw)) * 0.1;
+					$this->speedZ += cos(deg2rad($rider->yaw)) * 0.1;
 				}
 			}
 		}
@@ -460,7 +455,7 @@ class Minecart extends Vehicle{
 		
 		$yw = fmod($this->yaw - $this->lastYaw, 360);
 		if($yw >= 180) $yw -= 360;
-		if($yw < 180) $yw += 360;
+		if($yw < -180) $yw += 360;
 		
 		if($yw < -170 || $yw >= 170){
 			$this->isInReverse = !$this->isInReverse;
