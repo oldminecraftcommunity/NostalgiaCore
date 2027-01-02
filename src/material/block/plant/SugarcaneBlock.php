@@ -43,6 +43,10 @@ class SugarcaneBlock extends FlowableBlock{
 		if($idb != GRASS && $idb != DIRT && $idb != SAND){
 			return false;
 		}
+		return self::hasWaterNearby($level, $x, $y, $z);
+	}
+
+	public static function hasWaterNearby(Level $level, $x, $y, $z){
 		return $level->getMaterial($x - 1, $y - 1, $z) === Material::$water ||
 			$level->getMaterial($x + 1, $y - 1, $z) === Material::$water ||
 			$level->getMaterial($x, $y - 1, $z - 1) === Material::$water ||

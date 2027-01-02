@@ -36,6 +36,8 @@ class Level{
 	public $queuedBlockUpdates = [];
 	
 	public $forceDisableBlockQueue = false;
+	public $isDecorating = false;
+	public $instantLiquidTicks = null;
 	
 	public static $randomUpdateBlocks = [
 		FIRE => true,

@@ -32,10 +32,25 @@ class SpringFeature extends Feature
 			++$v10;
 		}
 		if($v9 == 3 && $v10 == 1){
-			$level->level->setBlockID($x, $y, $z, $this->id);
-			$level->level->setBlockDamage($x, $y, $z, 4);
-			$v11 = StaticBlock::getBlock($this->id);
-			$v11::onUpdate($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED);
+			// Level::setTile(..., 4) uses update flags, with source depth zero.
+			// Drain instant ticks iteratively so waterfalls don't recurse through onPlace.
+			$ticks = $level->instantLiquidTicks = new SplQueue();
+			try{
+				$level->level->setBlock($x, $y, $z, $this->id, 0);
+				$remaining = 4096;
+				while(!$ticks->isEmpty()){
+					[$tx, $ty, $tz, $id] = $ticks->dequeue();
+					if($level->level->getBlockID($tx, $ty, $tz) != $id) continue;
+					$block = StaticBlock::getBlock($id);
+					if(--$remaining >= 0){
+						$block::onUpdate($level, $tx, $ty, $tz, BLOCK_UPDATE_SCHEDULED);
+					}else{
+						ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $tx, $ty, $tz, BLOCK_UPDATE_SCHEDULED, $block::getTickDelay());
+					}
+				}
+			}finally{
+				$level->instantLiquidTicks = null;
+			}
 		}
 		return true;
 	}

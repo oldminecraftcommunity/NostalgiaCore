@@ -69,9 +69,17 @@ class VanillaGenerator implements LevelGenerator
 
 	public function populateChunk($chunkX, $chunkZ)
 	{
+		$this->level->isDecorating = true;
+		try{
+			$this->decorateChunk($chunkX, $chunkZ);
+		}finally{
+			$this->level->isDecorating = false;
+		}
+	}
+
+	private function decorateChunk($chunkX, $chunkZ){
 		$chunkXWorld = $chunkX * 16;
 		$chunkZWorld = $chunkZ * 16;
-		//HeavyTile::instaFall = 1; TODO instant sand/gravel fall
 		$biome = $this->biomeSource->getBiome($chunkXWorld + 16, $chunkZWorld + 16);
 		$this->rand->setSeed($this->level->getSeed());
 		$i1 = (int)(((int)($this->rand->nextInt() / 2)) * 2 + 1); //why php integers are so big....???????????????????????????????????????

@@ -42,7 +42,7 @@ class PineFeature extends Feature
 				$k4 = $l3 - $x;
 				for($l4 = $z - $k2; $l4 <= $z + $k2; ++$l4){
 					$i5 = $l4 - $z;
-					if((abs($k4) != $k2 || abs($i5) != $k2 || $k2 <= 0)/* && !Block.opaqueCubeLookup[world.getBlockId(l3, i3, l4)] TODO opaque*/){
+					if((abs($k4) != $k2 || abs($i5) != $k2 || $k2 <= 0) && !StaticBlock::getIsSolid($level->level->getBlockID($l3, $i3, $l4))){
 						$level->level->setBlock($l3, $i3, $l4, LEAVES, 1);
 					}
 				}
