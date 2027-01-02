@@ -2,6 +2,7 @@
 
 class FireBlock extends FlowableBlock implements LightingBlock{
 	public static $blockID;
+	public static $spread = false;
 	public static $flammability = [];
 	public static $fireCatchingChance = [];
 	
@@ -83,7 +84,7 @@ class FireBlock extends FlowableBlock implements LightingBlock{
 	}
 	
 	public static function onUpdate(Level $level, $x, $y, $z, $type){
-		if($type !== BLOCK_UPDATE_SCHEDULED){
+		if($type !== BLOCK_UPDATE_SCHEDULED || $level->level->getBlockID($x, $y, $z) != FIRE){
 			return;
 		}
 		$random = new XorShift128Random();
@@ -93,6 +94,7 @@ class FireBlock extends FlowableBlock implements LightingBlock{
 		$blockID = NETHERRACK;
 		if(!self::mayPlace($level, $x, $y, $z)){
 			$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
+			return;
 		}
 		$v25 = $level->level->getBlockDamage($x, $y, $z);
 		if($v25 <= 14){
@@ -113,6 +115,7 @@ class FireBlock extends FlowableBlock implements LightingBlock{
 				return;
 			}
 		}
+		if(!self::$spread) return;
 		if(($v25 & 1) == 0){
 			if($v25 <= 2){
 				return;

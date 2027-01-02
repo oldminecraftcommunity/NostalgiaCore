@@ -111,6 +111,7 @@ class PocketMinecraftServer{
 			"despawn-mobs" => true, 
 			"mob-despawn-ticks" => 18000,
 			"enable-mob-pushing" => Living::$entityPushing,
+			"fire-spread" => false,
 			"keep-chunks-loaded" => self::$KEEP_CHUNKS_LOADED,
 			"use-experimental-hotbar" => Player::$experimentalHotbar,
 			"keep-items-on-death" => Entity::$keepInventory,
@@ -172,6 +173,7 @@ class PocketMinecraftServer{
 		Living::$despawnMobs = $this->extraprops->get("despawn-mobs");
 		Living::$despawnTimer = $this->extraprops->get("mob-despawn-ticks");
 		Living::$entityPushing = $this->extraprops->get("enable-mob-pushing");
+		FireBlock::$spread = $this->extraprops->get("fire-spread");
 		self::$KEEP_CHUNKS_LOADED = $this->extraprops->get("keep-chunks-loaded");
 		self::$ENABLE_LIGHT_UPDATES = $this->extraprops->get("enable-light-updates");
 		PocketMinecraftServer::$SAVE_PLAYER_DATA = $this->extraprops->get("save-player-data");
