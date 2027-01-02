@@ -15,7 +15,9 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	public function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
 		$this->inLove = (int) ($data["InLove"] ?? 0);
-		$this->setAge($data["Age"] ?? 0);
+		$age = (int) ($data["Age"] ?? 0);
+		// Older NC saves counted adult age upwards. A breeding cooldown never exceeds 6000.
+		$this->setAge($age > 6000 && !isset($data["InLove"]) ? 0 : $age);
 		if(isset($this->data["IsBaby"]) && $this->data["IsBaby"] && $this->getAge() >= 0){
 			$this->setAge(-24000);
 		}
@@ -87,21 +89,14 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	public function update($now){
 		parent::update($now);
 		
-		if($this->loveTimeout > 0){
-			--$this->loveTimeout;
-		}
-		
 		$age = $this->getAge();
-		if($age >= 0){
-			if($age != 0){
-				$this->setAge($age - 1);
-			}
-		}else{
-			$newAge = $age + 1;
-			$this->setAge($newAge);
-			if($newAge >= 0){
-				$this->updateMetadata();
-			}
+		if($age < 0){
+			$this->setAge($age + 1);
+			if(!$this->isBaby()) $this->updateMetadata();
+		}else if($age > 0){
+			$this->setAge($age - 1);
+		}else if($this->loveTimeout > 0){
+			--$this->loveTimeout;
 		}
 		if($this->isInLove() && !isset($this->level->entitiesInLove[$this->eid])){
 			$this->level->entitiesInLove[$this->eid] = true;
@@ -116,9 +111,8 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	
 	public function setAge($i){
 		$this->age = $i;
-		if($i != 0){
-			$this->resetInLove();
-		}
+		$this->loveTimeout = max(0, $i);
+		if($i != 0) $this->resetInLove();
 	}
 	
 	public function spawnChild($mate)

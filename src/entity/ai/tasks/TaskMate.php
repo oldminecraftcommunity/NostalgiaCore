@@ -41,11 +41,12 @@ class TaskMate extends TaskBase
 	public function createBaby(EntityAI $ai, Entity $entpar2){
 		$baby = $ai->entity->breed($entpar2);
 		if($baby instanceof Animal){
-			$ai->entity->loveTimeout = 6000;
-			$entpar2->loveTimeout = 6000;
 			$ai->entity->setAge(6000);
 			$entpar2->setAge(6000);
 			$baby->setAge(-24000);
+		}else{
+			$ai->entity->resetInLove();
+			$entpar2->resetInLove();
 		}
 	}
 	
