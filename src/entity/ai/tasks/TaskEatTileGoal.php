@@ -5,6 +5,8 @@ class TaskEatTileGoal extends TaskBase
 	public function onStart(EntityAI $ai)
 	{
 		$this->selfCounter = 40;
+		$ai->entity->path = null;
+		$ai->mobController->updateMove = false;
 		foreach($ai->entity->level->players as $player){
 			if($player->hasEntity($ai->entity)) $player->entityQueueDataPacket(new EntityEventPacket($ai->entity->eid, EntityEventPacket::ENTITY_ANIM_10));
 		}
@@ -12,7 +14,7 @@ class TaskEatTileGoal extends TaskBase
 
 	public function onEnd(EntityAI $ai)
 	{
-		
+		$this->selfCounter = 0;
 	}
 
 	public function onUpdate(EntityAI $ai)
@@ -20,22 +22,25 @@ class TaskEatTileGoal extends TaskBase
 		if($ai->isStarted("TaskPanic")){
 			$this->reset();
 			return false;
-		}		
+		}
 
-		if (--$this->selfCounter == 4)
-		{
-			//Ported from EatTileGoal::tick (MCPE 0.8.1)
-			$v4 = (int) floor($ai->entity->x);
-			$v5 = (int) floor($ai->entity->y);
-			$v6 = (int) floor($ai->entity->z);
-			[$id, $meta] = $ai->entity->level->level->getBlock($v4, $v5, $v6);
-			if($id === TALL_GRASS && $meta == 1){
-				$ai->entity->level->fastSetBlockUpdate($v4, $v5, $v6, AIR, 0, true);
-				$ai->entity->eatGrass();
-			}else if($ai->entity->level->level->getBlockID($v4, $v5 - 1, $v6) === GRASS){
-				$ai->entity->level->fastSetBlockUpdate($v4, $v5 - 1, $v6, DIRT, 0, true);
-				$ai->entity->eatGrass();
-			}
+		if(--$this->selfCounter != 4) return;
+
+		// In 0.8.1 tall grass can start the animation, but only the block below is eaten.
+		$level = $ai->entity->level;
+		$x = (int) floor($ai->entity->x);
+		$y = (int) floor($ai->entity->y) - 1;
+		$z = (int) floor($ai->entity->z);
+		if($level->level->getBlockID($x, $y, $z) === GRASS){
+			$pk = new LevelEventPacket;
+			$pk->evid = 2001;
+			$pk->x = $x;
+			$pk->y = $y;
+			$pk->z = $z;
+			$pk->data = GRASS;
+			ServerAPI::request()->api->player->broadcastPacket($level->players, $pk);
+			$level->fastSetBlockUpdate($x, $y, $z, DIRT, 0);
+			$ai->entity->eatGrass();
 		}
 	}
 
@@ -44,17 +49,11 @@ class TaskEatTileGoal extends TaskBase
 		if($ai->isStarted("TaskRandomWalk") || $ai->isStarted("TaskEatTileGoal")) return false;
 		$bound = ($ai->entity instanceof Ageable && $ai->entity->isBaby()) ? 50 : 1000;
 		if($ai->entity->level->random->nextInt($bound) != 0) return false;
-		$v6 = (int) floor($ai->entity->x);
-		$v7 = (int) floor($ai->entity->y);
-		$v8 = (int) floor($ai->entity->z);
-		$idm = $ai->entity->level->level->getBlock($v6, $v7, $v8);
-		if($idm[0] !== TALL_GRASS){
-			return $ai->entity->level->level->getBlockID($v6, $v7 - 1, $v8) === GRASS;
-		}
-		if($idm[1] != 1){
-			return $ai->entity->level->level->getBlockID($v6, $v7 - 1, $v8) === GRASS;
-		}
-		return true;
+		$x = (int) floor($ai->entity->x);
+		$y = (int) floor($ai->entity->y);
+		$z = (int) floor($ai->entity->z);
+		[$id, $meta] = $ai->entity->level->level->getBlock($x, $y, $z);
+		return ($id === TALL_GRASS && $meta == 1) || $ai->entity->level->level->getBlockID($x, $y - 1, $z) === GRASS;
 	}
 
 }

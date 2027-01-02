@@ -10,7 +10,7 @@ class Sheep extends Animal{
 		$this->setHealth($this->data["Health"] ?? 8, "generic", allowHarm: false);
 		$this->setName("Sheep");
 		$this->data["Sheared"] = $this->data["Sheared"] ?? 0;
-		$this->data["Color"] = $this->data["Color"] ?? $this->sheepColor();
+		$this->setColor($this->data["Color"] ?? $this->sheepColor());
 		$this->setSpeed(0.25);
 		
 		$this->ai->addTask(new TaskRandomWalk(1.0));
@@ -29,7 +29,7 @@ class Sheep extends Animal{
 		$child = parent::spawnChild($mate);
 		if($child instanceof Sheep){
 			if($mate instanceof Sheep){
-				$child->setColor(mt_rand(0, 1) == 0 ? $this->getColor() : $mate->getColor());
+				$child->setColor($this->level->random->nextInt(2) ? $this->getColor() : $mate->getColor());
 			}else{
 				$child->setColor($this->getColor());
 			}
@@ -45,12 +45,10 @@ class Sheep extends Animal{
 	}
 	
 	public function eatGrass(){
-		$this->setSheared(0);
 		if($this->isBaby()){
-			$age = $this->getAge() + 1200;
-			if($age > 0) $age = 0; //TODO simplify
-			$this->setAge($age);
+			$this->setAge(min(0, $this->getAge() + 1200));
 		}
+		$this->setSheared(0);
 	}
 	
 	public function setSheared($v = null){
@@ -67,11 +65,11 @@ class Sheep extends Animal{
 	}
 	
 	public function switchColorMeta($meta){
-		return abs($meta - 15);
+		return ~$meta & 0x0F;
 	}
 	
 	public function setColor($meta){
-		$this->data["Color"] = $meta;
+		$this->data["Color"] = $meta & 0x0F;
 	}
 	public function getDrops(){
 		return ($this->isBaby() || $this->isSheared()) ? parent::getDrops() : [
@@ -86,30 +84,28 @@ class Sheep extends Animal{
 	public function interactWith(Entity $e, $action){
 		if($e->isPlayer() && $action === InteractPacket::ACTION_HOLD){
 			$slot = $e->player->getHeldItem();
-			if($slot->getID() === SHEARS){
+			if($slot->getID() === DYE && !$this->isSheared() && $slot->count > 0){
+				$color = $this->switchColorMeta($slot->getMetadata());
+				if($this->getColor() !== $color){
+					$this->setColor($color);
+					$this->updateMetadata();
+					$e->player->consumeSingleItem();
+					return true;
+				}
+			}else if($slot->getID() === SHEARS){
 				if(!$this->isSheared() && !$this->isBaby()){
 					$this->setSheared(1);
-					$count = $this->random->nextInt(3);
-					for($i = 0; $i <= $count; ++$i){
-						$v10 = $this->server->api->entity->dropRawPos(
-							$this->level,
-							$this->x,
-							$this->y + 1.0,
-							$this->z,
-							BlockAPI::getItem(WOOL, $this->getColor(), 1),
-							$this->random->nextFloat() * 0.2 - 0.1,
-							0.2,
-							$this->random->nextFloat() * 0.2 - 0.1
-						);
-						if($v10 instanceof Entity){
-							$v10->speedY += $this->random->nextFloat() * 0.05;
-							$v10->speedX += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
-							$v10->speedZ += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
-						}
+					// MCPE rolls again for each piece of wool, including the first.
+					for($i = 0; $i <= $this->random->nextInt(3); ++$i){
+						// The item's initial motion uses a separate random source.
+						$speedX = lcg_value() * 0.2 - 0.1;
+						$speedZ = lcg_value() * 0.2 - 0.1;
+						$speedY = 0.2 + $this->random->nextFloat() * 0.05;
+						$speedX += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+						$speedZ += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+						$this->server->api->entity->dropRawPos($this->level, $this->x, $this->y + 1.0, $this->z, BlockAPI::getItem(WOOL, $this->getColor(), 1), $speedX, $speedY, $speedZ);
 					}
-					if(($e->player->gamemode & 0x01) === 0){
-						$slot->hurtAndBreak(1, $e->player);
-					}
+					$slot->hurtAndBreak(1, $e->player);
 				}
 				return true;
 			}
