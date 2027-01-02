@@ -3,7 +3,7 @@
 abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	
 	public $parent;
-	public $inLove; //do NOT add it into metadata, it doesnt send it to player
+	public $inLove = 0; // Saved with the animal, not sent as entity metadata.
 	public $age;
 	public $loveTimeout;
 	
@@ -14,6 +14,7 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	
 	public function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
+		$this->inLove = (int) ($data["InLove"] ?? 0);
 		$this->setAge($data["Age"] ?? 0);
 		if(isset($this->data["IsBaby"]) && $this->data["IsBaby"] && $this->getAge() >= 0){
 			$this->setAge(-24000);
@@ -53,7 +54,7 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	public function harm($dmg, $cause = "generic", $force = false){
 		$ret = parent::harm($dmg, $cause, $force);
 		$this->inPanic |= ($ret && is_numeric($cause));
-		$this->inLove = false;
+		$this->resetInLove();
 		return $ret;
 	}
 	
@@ -115,14 +116,17 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	
 	public function setAge($i){
 		$this->age = $i;
+		if($i != 0){
+			$this->resetInLove();
+		}
 	}
 	
 	public function spawnChild($mate)
 	{
 		return $this->server->api->entity->add($this->level, $this->class, $this->type, [
-			"x" => $this->x + lcg_value() * mt_rand(-1, 1),
+			"x" => $this->x,
 			"y" => $this->y,
-			"z" => $this->z + lcg_value() * mt_rand(-1, 1),
+			"z" => $this->z,
 			"IsBaby" => true,
 			"Age" => -24000,
 		]);
@@ -138,6 +142,7 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 		$data = parent::createSaveData();
 		$data["IsBaby"] = $this->isBaby();
 		$data["Age"] = $this->getAge();
+		$data["InLove"] = $this->inLove;
 		return $data;
 	}
 	
@@ -148,13 +153,14 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 	public function interactWith(Entity $e, $action){
 		if($e->isPlayer() && $action === InteractPacket::ACTION_HOLD){
 			$slot = $e->player->getHeldItem();
-			if($this->isFood($slot->getID()) && $this->inLove <= 0 && !$this->isBaby() && $this->loveTimeout <= 0){
+			if($this->isFood($slot->getID()) && $this->getAge() == 0 && $this->loveTimeout <= 0){
 				$e->player->consumeSingleItem();
 				$this->inLove = 600;
+				$this->setAttackTarget(null);
 				return true;
 			}
 		}
-		parent::interactWith($e, $action);
+		return parent::interactWith($e, $action);
 	}
 	
 	public function counterUpdate(){
