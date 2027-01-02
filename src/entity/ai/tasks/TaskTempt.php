@@ -44,7 +44,7 @@ class TaskTempt extends TaskBase
 	
 	public function isTargetValid(EntityAI $ai){
 		$e = $ai->entity;
-		if($e->target instanceof Entity && !$e->target->closed && $e->isFood($e->target->player->getHeldItem()->id)){
+		if($e->target instanceof Entity && !$e->target->closed && $e->target->isPlayer() && $e->isPlayerValid($e->target->player)){
 			$t = $e->target;
 			$xDiff = ($t->x - $e->x);
 			$yDiff = ($t->y - $e->y);
