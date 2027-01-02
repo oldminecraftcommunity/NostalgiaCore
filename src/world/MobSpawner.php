@@ -30,16 +30,22 @@ class MobSpawner{
 	 * Vanilla Mob::checkDespawn(Mob* source)
 	 */
 	public function checkDespawn(Living $living){
+		if(!$living->removeWhenFarAway() || $living->riding || $living->rider){
+			$living->ticksExisted = $living->noActionTime = 0;
+			return false;
+		}
 		$source = $this->level->getNearestPlayer($living->x, $living->y, $living->z, -1.0);
 		if($source === null){
 			return false;
 		}
 		$distance = $living->distanceSquared($source->entity);
-		if(!$living->removeWhenFarAway() || $distance <= 32 * 32){
-			$living->noActionTime = 0;
+		if($distance <= 32 * 32){
+			$living->ticksExisted = $living->noActionTime = 0;
 			return false;
 		}
-		return $distance > 96 * 96 || ($living->noActionTime > 600 && $living->random->nextInt(800) == 0);
+		++$living->noActionTime;
+		++$living->ticksExisted;
+		return $distance > 96 * 96 || $living->ticksExisted > Living::$despawnTimer || ($living->noActionTime > 600 && $living->random->nextInt(800) == 0);
 	}
 	
 	/**
