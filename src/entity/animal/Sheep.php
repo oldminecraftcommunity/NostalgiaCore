@@ -134,16 +134,12 @@ class Sheep extends Animal{
 		$this->setColor(Sheep::getSheepColor($this->random));
 	}
 	
-	public static function getSheepColor($a1){
-		$v2 = $a1->nextInt() % 100;
-		if($v2 < 0) $v2 += 100;
-		if($v2 <= 4) return 15;
-		if($v2 <= 9) return 7;
-		if($v2 <= 14) return 8;
-		if($v2 <= 17) return 12;
-		$v3 = $a1->nextInt() % 500;
-		if($v3 < 0) $v3 += 500;
-		if($v3 != 0) return 0;
-		return 6;
+	public static function getSheepColor($random){
+		$color = $random->nextInt(100);
+		if($color <= 4) return 15;
+		if($color <= 9) return 7;
+		if($color <= 14) return 8;
+		if($color <= 17) return 12;
+		return $random->nextInt(500) == 0 ? 6 : 0;
 	}
 }

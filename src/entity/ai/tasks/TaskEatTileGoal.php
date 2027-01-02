@@ -42,8 +42,8 @@ class TaskEatTileGoal extends TaskBase
 	public function canBeExecuted(EntityAI $ai)
 	{
 		if($ai->isStarted("TaskRandomWalk") || $ai->isStarted("TaskEatTileGoal")) return false;
-		$v4 = ($ai->entity instanceof Ageable && $ai->entity->isBaby()) ? 50 : 1000;
-		if(mt_rand(0, $v4 - 1) != 0) return false;
+		$bound = ($ai->entity instanceof Ageable && $ai->entity->isBaby()) ? 50 : 1000;
+		if($ai->entity->level->random->nextInt($bound) != 0) return false;
 		$v6 = (int) floor($ai->entity->x);
 		$v7 = (int) floor($ai->entity->y);
 		$v8 = (int) floor($ai->entity->z);
