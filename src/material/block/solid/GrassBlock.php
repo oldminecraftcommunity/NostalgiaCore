@@ -45,7 +45,7 @@ class GrassBlock extends SolidBlock{
 		if($level->getRawBrightness($x, $y + 1, $z) <= 3){
 			$v10 = $level->getMaterial($x, $y + 1, $z);
 			if($v10->blocksLight){
-				if(($level->random->genRandInt() & 3) != 0){
+				if($level->random->nextInt(4) != 0){
 					return;
 				}
 				$level->fastSetBlockUpdate($x, $y, $z, DIRT, 0);

@@ -13,16 +13,13 @@ class TaskFleeSun extends TaskBase
 		$e = $ai->entity;
 		$random = $e->level->random;
 		for($v4 = 10; $v4 > 0; --$v4){
-			$v7 = $random->genRandInt() % 0x14;
-			$v10 = (int) floor(($e->x + $v7) - 10.0);
-			$v11 = $random->genRandInt() % 6;
-			$v14 = (int) floor(($e->boundingBox->minY + $v11) - 3.0);
-			$v15 = $random->genRandInt() % 0x14;
-			$v16 = (int) floor(($e->z + $v15) - 10.0);
-			if(!$e->level->canSeeSky($v10, $v14, $v16) && $e->getWalkTargetValue($v10, $v14, $v16) < 0.0){
-				$this->targetX = $v10;
-				$this->targetY = $v14;
-				$this->targetZ = $v16;
+			$x = (int) floor($e->x + $random->nextInt(20) - 10);
+			$y = (int) floor($e->boundingBox->minY + $random->nextInt(6) - 3);
+			$z = (int) floor($e->z + $random->nextInt(20) - 10);
+			if(!$e->level->canSeeSky($x, $y, $z) && $e->getWalkTargetValue($x, $y, $z) < 0.0){
+				$this->targetX = $x;
+				$this->targetY = $y;
+				$this->targetZ = $z;
 				return true;
 			}
 		}

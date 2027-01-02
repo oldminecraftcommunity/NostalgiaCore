@@ -54,7 +54,8 @@ class TaskBreakDoor extends TaskBase
 			$this->onEnd($ai);
 			return false;
 		}
-		$e->level->random->genRandInt();
+		// BreakDoorGoal consumes one world random value per tick.
+		$e->level->random->nextInt();
 		--$this->ticksLeft;
 		if($this->ticksLeft == 0){
 			if($e->server->difficulty == 3){

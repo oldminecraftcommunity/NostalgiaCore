@@ -40,8 +40,7 @@ class Zombie extends Monster{
 
 	public function getDrops(){
 		$drops = [];
-		// vanilla: (genrand_int32() << 30) == 0  =>  1/4 chance
-		if(($this->random->nextInt() & 3) == 0){
+		if($this->random->nextInt(4) == 0){
 			$drops[] = [FEATHER, 0, 1];
 		}
 		if($this->random->nextInt(40) == 0){
