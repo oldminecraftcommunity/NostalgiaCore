@@ -8,16 +8,17 @@ class SpawnEggItem extends Item{
 	}
 	
 	public function onActivate(Level $level, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){
-		$ageable = $this->meta === MOB_CHICKEN || $this->meta === MOB_COW || $this->meta === MOB_SHEEP || $this->meta === MOB_PIG;
-		$data = array(
-			"x" => $block->x + 0.5,
-			"y" => $block->y,
-			"z" => $block->z + 0.5,
-			"IsBaby" => $ageable ? mt_rand(0, 5) == 0 ? 1 : 0 : 0
-		);
-		$e = ServerAPI::request()->api->entity->add($block->level, ENTITY_MOB, $this->meta, $data);
-		ServerAPI::request()->api->entity->spawnToAll($e);
-		$player->consumeSingleItem();
+		$class = MobFactory::getMobClass($this->meta);
+		if($class === null || !is_a($class, Animal::class, true)){
+			return true;
+		}
+		$mob = MobFactory::CreateMob($this->meta, $level);
+		if($mob){
+			$mob->moveTo($block->x + 0.5, $block->y, $block->z + 0.5, $level->random->nextFloat() * 360.0, 0.0);
+			MobSpawner::finalizeMobSettings($mob, $level, 0.0, 0.0, 0.0);
+			$level->addEntity($mob);
+			$player->consumeSingleItem();
+		}
 		return true;
 	}
 }

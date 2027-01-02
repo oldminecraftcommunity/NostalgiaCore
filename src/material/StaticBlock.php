@@ -17,6 +17,7 @@ class StaticBlock
 	public static $hasPhysics = [];
 	public static $isLiquid = [];
 	public static $isFullBlock = [];
+	public static $isCubeShaped = [];
 	public static $material = [];
 	public static $hardness = [];
 	public static $destroyTime = [];
@@ -41,10 +42,18 @@ class StaticBlock
 			self::$hasPhysics[$b->getID()] = $b->hasPhysics;
 			self::$isLiquid[$b->getID()] = $b->isLiquid;
 			self::$isFullBlock[$b->getID()] = $b->isFullBlock;
+			self::$isCubeShaped[$b->getID()] = true;
 			self::$slipperiness[$b->getID()] = $b->slipperiness;
 			self::$boundingBoxes[$b->getID()] = $b->boundingBox;
 			self::$hardness[$b->getID()] = $b->getHardness();
 			self::$destroyTime[$b->getID()] = $b->breakTime;
+			if($b->material === null){
+				if($b->isLiquid) $b->material = Material::$water;
+				elseif(!$b->isSolid) $b->material = Material::$plant;
+				elseif($b->getID() === LEAVES) $b->material = Material::$leaves;
+				elseif($b->isTransparent) $b->material = Material::$glass;
+				else $b->material = Material::$stone;
+			}
 			self::$material[$b->getID()] = $b->material;
 			self::$lightBlock[$b->getID()] = $b->lightBlock;
 			self::$lightEmission[$b->getID()] = $b->lightEmission;
@@ -85,6 +94,15 @@ class StaticBlock
 		self::setBlockBounds(CARPET, 0, 0, 0, 1, 0, 1);
 		//Stairs: based on different factors
 		//Stone wall: based on state
+		
+		//Tiles that override isCubeShaped() to return false in vanilla client
+		$nonCubeShaped = [
+			RAIL, POWERED_RAIL, BED_BLOCK, CHEST, WOOD_DOOR_BLOCK, IRON_DOOR_BLOCK, TRAPDOOR, STONE_WALL,
+			CARPET, CAKE_BLOCK, FARMLAND, FENCE_GATE, FENCE, FIRE, LADDER, SLAB, WOOD_SLAB, SIGN_POST, WALL_SIGN
+		];
+		foreach($nonCubeShaped as $blockID){
+			self::$isCubeShaped[$blockID] = false;
+		}
 		
 		//Fire related stuff
 		FireBlock::setFlammabilityAndCatchingChance(PLANKS, 5, 20);
@@ -182,6 +200,10 @@ class StaticBlock
 	
 	public static function getIsFullBlock($id){
 		return self::$isFullBlock[$id] ?? false;
+	}
+	
+	public static function getIsCubeShaped($id){
+		return self::$isCubeShaped[$id] ?? true;
 	}
 }
 

@@ -2,6 +2,8 @@
 
 class Cow extends Animal{
 	const TYPE = MOB_COW;
+	private $lastMilkedTick = 0;
+
 	function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		$this->setSize(0.9, 1.3);
 		parent::__construct($level, $eid, $class, $type, $data);
@@ -23,21 +25,27 @@ class Cow extends Animal{
 	}
 	
 	public function interactWith(Entity $e, $action){
-		if($e->isPlayer() && $action === InteractPacket::ACTION_HOLD){
-			$slot = $e->player->getHeldItem();
-			if($slot->getID() === BUCKET && $slot->getMetadata() === 0){
-				$e->player->consumeSingleItem();
-				$e->player->addItem(BUCKET, 1, 1, true);
+		if($e->isPlayer() && $action === InteractPacket::ACTION_HOLD && $this->counter - $this->lastMilkedTick > 20){
+			$player = $e->player;
+			$slot = $player->getHeldItem();
+			if(($player->gamemode & 0x01) === 0 && $slot->getID() === BUCKET && $slot->getMetadata() === 0 && $slot->count > 0){
+				$this->lastMilkedTick = $this->counter;
+				if($slot->count === 1){
+					$player->setSlot($player->slot, BlockAPI::getItem(BUCKET, 1, 1));
+				}else{
+					$player->consumeSingleItem();
+					$player->addItem(BUCKET, 1, 1);
+				}
 				return true;
 			}
 		}
-		parent::interactWith($e, $action);
+		return parent::interactWith($e, $action);
 	}
 	
 	public function getDrops(){
 		return $this->isBaby() ? parent::getDrops() : [	
-			[LEATHER, 0, mt_rand(0,2)],
-			[($this->fire > 0 ? STEAK : BEEF), 0, mt_rand(0, 3)]
+			[LEATHER, 0, $this->random->nextInt(3)],
+			[($this->fire > 0 ? STEAK : BEEF), 0, 1 + $this->random->nextInt(3)]
 		];
 	}
 

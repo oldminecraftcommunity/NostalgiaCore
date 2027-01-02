@@ -59,6 +59,7 @@ class Minecart extends Vehicle{
 	function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
 		$this->canBeAttacked = true;
+		$this->field_FC = true;
 		$this->x = $this->data["TileX"] ?? $this->x;
 		$this->y = $this->data["TileY"] ?? $this->y;
 		$this->z = $this->data["TileZ"] ?? $this->z;
@@ -172,15 +173,10 @@ class Minecart extends Vehicle{
 		
 		if($this->rider != 0){
 			$rider = $this->level->entityList[$this->rider] ?? false;
-			if($rider instanceof Entity && ($rider->isPlayer() || $rider->class == ENTITY_MOB)){
-				if($rider->moveForward > 0){
-					$v32 = sin($this->yaw * M_PI / 180);
-					$v33 = cos($this->yaw * M_PI / 180);
-					
-					if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
-						$this->speedX -= $v32*0.1;
-						$this->speedZ += $v33*0.1;
-					}
+			if($rider instanceof Entity && $rider->isPlayer() && $rider->moveForward > 0){
+				if($this->speedZ*$this->speedZ + $this->speedX*$this->speedX < 0.01){
+					$this->speedX -= sin(deg2rad($rider->yaw)) * 0.1;
+					$this->speedZ += cos(deg2rad($rider->yaw)) * 0.1;
 				}
 			}
 		}
@@ -259,22 +255,20 @@ class Minecart extends Vehicle{
 			}
 			
 			if($meta == 1){
-				//TODO Level::isSolidBlockingTile
-				if(StaticBlock::getIsSolid($this->level->level->getBlockID($x - 1, $y, $z))){
+				if($this->level->isSolidBlockingTile($x - 1, $y, $z)){
 					$v63 = 0.02;
 				}else{
-					if(!StaticBlock::getIsSolid($this->level->level->getBlockID($x + 1, $y, $z))){
+					if(!$this->level->isSolidBlockingTile($x + 1, $y, $z)){
 						return;
 					}
 					$v63 = -0.02;
 				}
 				$this->speedX = $v63;
 			}else if($meta == 0){
-				//TODO Level::isSolidBlockingTile
-				if(StaticBlock::getIsSolid($this->level->level->getBlockID($x, $y, $z - 1))){
-					return;
+				if($this->level->isSolidBlockingTile($x, $y, $z - 1)){
+					$v64 = 0.02;
 				}else{
-					if(!StaticBlock::getIsSolid($this->level->level->getBlockID($x, $y, $z + 1))){
+					if(!$this->level->isSolidBlockingTile($x, $y, $z + 1)){
 						return;
 					}
 					$v64 = -0.02;
@@ -339,10 +333,92 @@ class Minecart extends Vehicle{
 		}
 		//parent::applyCollision($collided);
 	}
+	public function getType(){
+		return 0;
+	}
+	
+	public function push($a2, $a3 = 0.0, $a4 = 0.0){
+		if($a2 instanceof Entity){
+			if($a2->eid != $this->rider){
+				if($a2 instanceof Living && !$a2->isPlayer() && !$this->getType() && ($this->speedZ * $this->speedZ + $this->speedX * $this->speedX) > 0.01 && !$this->rider && !$a2->riding){
+					$a2->setRiding($this);
+				}
+				$v4 = $a2->x - $this->x;
+				$v5 = $a2->z - $this->z;
+				if(($v5 * $v5 + $v4 * $v4) >= 0.0001){
+					$v6 = sqrt($v5 * $v5 + $v4 * $v4);
+					$v7 = $v5 / $v6;
+					$v8 = $v4 / $v6;
+					$v9 = 1.0 / $v6;
+					if($v9 > 1.0) $v9 = 1.0;
+					$v10 = 1.0 - $this->field_D4;
+					$v11 = ((($v7 * $v9) * 0.1) * $v10) * 0.5;
+					$v12 = ((($v8 * $v9) * 0.1) * $v10) * 0.5;
+					if($a2 instanceof Minecart){
+						$resultX = $a2->x - $this->x;
+						$resultZ = $a2->z - $this->z;
+						$resultLen = sqrt($resultX * $resultX + $resultZ * $resultZ);
+						if($resultLen > 0){
+							$resultX /= $resultLen;
+							$resultZ /= $resultLen;
+						}
+						$v17 = ($this->yaw * M_PI) / 180.0;
+						$v19 = cos($v17);
+						$v20 = sin($v17);
+						$v32Len = sqrt($v19 * $v19 + $v20 * $v20);
+						if($v32Len > 0){
+							$v32X = $v19 / $v32Len;
+							$v32Z = $v20 / $v32Len;
+						}else{
+							$v32X = 0;
+							$v32Z = 0;
+						}
+						if(abs($resultX * $v32X + $resultZ * $v32Z) >= 0.8){
+							$motionX = $a2->speedX;
+							$v22 = $this->speedX;
+							$motionZ = $a2->speedZ;
+							$v24 = $this->speedZ;
+							if($a2->getType() == 2 && $this->getType() != 2){
+								$this->speedX = $this->speedX * 0.2;
+								$this->speedZ = $this->speedZ * 0.2;
+								$this->push($a2->speedX - $v12, 0.0, $a2->speedZ - $v11);
+								$a2->speedX = $a2->speedX * 0.95;
+								$a2->speedZ = $a2->speedZ * 0.95;
+							}else if($a2->getType() == 2 || $this->getType() != 2){
+								$this->speedX = $this->speedX * 0.2;
+								$v28 = ($motionX + $v22) * 0.5;
+								$this->speedZ = $this->speedZ * 0.2;
+								$v29 = ($motionZ + $v24) * 0.5;
+								$this->push($v28 - $v12, 0.0, $v29 - $v11);
+								$a2->speedX = $a2->speedX * 0.2;
+								$a2->speedZ = $a2->speedZ * 0.2;
+								$a2->push($v28 + $v12, 0.0, $v29 + $v11);
+							}else{
+								$a2->speedX = $a2->speedX * 0.2;
+								$a2->speedZ = $a2->speedZ * 0.2;
+								$a2->push($v12 + $this->speedX, 0.0, $v11 + $this->speedZ);
+								$this->speedX = $this->speedX * 0.95;
+								$this->speedZ = $this->speedZ * 0.95;
+							}
+						}
+					}else{
+						$this->push(-$v12, 0.0, -$v11);
+						$a2->push($v12 * 0.25, 0.0, $v11 * 0.25);
+					}
+				}
+			}
+		}else{
+			parent::push($a2, $a3, $a4);
+		}
+	}
+	
 	public function update($now){
 		if($this->closed === true){
 			return false;
 		}
+		if($this->hurtTime > 0) --$this->hurtTime;
+		if($this->damage > 0.0) $this->damage -= 1.0;
+		if($this->y < -64.0) $this->outOfWorld();
 		$this->updateLast();
 		//$this->updatePosition();
 		
@@ -379,36 +455,37 @@ class Minecart extends Vehicle{
 		
 		$yw = fmod($this->yaw - $this->lastYaw, 360);
 		if($yw >= 180) $yw -= 360;
-		if($yw < 180) $yw += 360;
+		if($yw < -180) $yw += 360;
 		
 		if($yw < -170 || $yw >= 170){
 			$this->isInReverse = !$this->isInReverse;
 			$this->yaw = $this->yaw + 180;
 		}
 		
-		$bb = $this->boundingBox->expand(0.2, 0, 0.2);
-		$minChunkX = ((int)($bb->minX - 2)) >> 4;
-		$minChunkZ = ((int)($bb->minZ - 2)) >> 4;
-		$maxChunkX = ((int)($bb->minX + 2)) >> 4;
-		$maxChunkZ = ((int)($bb->minZ + 2)) >> 4;
-		
-		//TODO also index by chunkY?
-		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
-			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
-				$ind = "$chunkX $chunkZ";
-				foreach($this->level->entityListPositioned[$ind] ?? [] as $entid){
-					$e = ($this->level->entityList[$entid] ?? null);
-					if($e instanceof Entity && $e->eid != $this->eid && $e->eid != $this->rider){
-						if($e->isPushable() && $e->boundingBox->intersectsWith($bb)){
-							if($e->isPlayer()){
-								$this->applyCollision($e);
-							}else{
-								$e->applyCollision($this);
-							}
-							
-						}
+		$bb = new AxisAlignedBB(
+			$this->boundingBox->minX - 0.2, $this->boundingBox->minY, $this->boundingBox->minZ - 0.2,
+			$this->boundingBox->maxX + 0.2, $this->boundingBox->maxY + 0.0, $this->boundingBox->maxZ + 0.2
+		);
+		foreach($this->level->getEntities($this, $bb) as $e){
+			if($e->eid != $this->rider){
+				if($e->isPushable()){
+					if($e instanceof Minecart){
+						$e->push($this);
 					}
 				}
+			}
+		}
+		if($this->rider != 0){
+			$rider = $this->level->entityList[$this->rider] ?? false;
+			if($rider instanceof Entity){
+				if($rider->dead){
+					if($rider->riding == $this->eid){
+						$rider->setRiding(null);
+					}
+					$this->rider = 0;
+				}
+			}else{
+				$this->rider = 0;
 			}
 		}
 	}
@@ -419,7 +496,7 @@ class Minecart extends Vehicle{
 	}
 	
 	public function isPushable(){
-		return false; //TODO replace with true
+		return true;
 	}
 	
 	public function spawn(Player $player){

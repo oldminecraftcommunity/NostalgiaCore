@@ -23,17 +23,20 @@ class CakeBlock extends TransparentBlock{
 		StaticBlock::setBlockBounds($id, (2 * $data + 1) * 0.0625, 0.0, 0.0625, 0.9375, 0.5, 0.9375);
 	}
 	
+	public static function canSurvive(Level $level, $x, $y, $z){
+		return $level->getMaterial($x, $y - 1, $z)->isSolid;
+	}
+	
 	public function place(Item $item, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){
-		$down = $this->getSide(0);
-		if($down->getID() !== AIR){
-			$this->level->setBlock($block, $this, true, false, true);
-			return true;
+		if($face !== 1 || !self::canSurvive($this->level, $block->x, $block->y, $block->z)){
+			return false;
 		}
-		return false;
+		$this->level->setBlock($block, $this, true, false, true);
+		return true;
 	}
 	
 	public static function neighborChanged(Level $level, $x, $y, $z, $nX, $nY, $nZ, $oldID){
-		if($level->level->getBlockID($x, $y - 1, $z) == AIR){ //Replace with common break method
+		if(!self::canSurvive($level, $x, $y, $z)){
 			$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true);
 		}
 	}
@@ -43,17 +46,15 @@ class CakeBlock extends TransparentBlock{
 	}
 	
 	public function onActivate(Item $item, Player $player){
-		if($player->entity->getHealth() < 20){
-			++$this->meta;
-			$player->entity->heal(3, "cake");
-			if($this->meta >= 0x06){
-				$this->level->setBlock($this, new AirBlock(), true, false, true);
+		if(($player->gamemode & 0x01) === 0x00 && $player->entity instanceof Entity && $player->entity->health > 0 && $player->entity->health < 20){
+			$player->foodData->eat(2);
+			$v9 = $this->meta + 1;
+			if($v9 <= 5){
+				$this->level->fastSetBlockUpdateMeta($this->x, $this->y, $this->z, $v9, false);
 			}else{
-				$this->level->setBlock($this, $this, true, false, true);
+				$this->level->fastSetBlockUpdate($this->x, $this->y, $this->z, 0, 0, true);
 			}
-			return true;
 		}
-		return false;
+		return true;
 	}
-	
 }

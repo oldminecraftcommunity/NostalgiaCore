@@ -21,12 +21,23 @@ class Level{
 	public $players = [];
 	
 	public $tiles, $blockUpdates, $nextSave, $level, $mobSpawner, $totalMobsAmount = 0;
+	/**
+	 * @var MTRandom
+	 */
+	public $random;
+	public $spawnAnimals = 1, $spawnMonsters = 1;
+	public $skyDarken = 0;
+	public $nightMode = 0;
+	public $biomeSource = null;
+	private static $_D6E4DF90 = 0;
 	private $time, $startCheck, $startTime, $server, $name, $usedChunks, $changedBlocks, $changedCount, $stopTime;
 	
 	public $randInt1, $randInt2;
 	public $queuedBlockUpdates = [];
 	
 	public $forceDisableBlockQueue = false;
+	public $isDecorating = false;
+	public $instantLiquidTicks = null;
 	
 	public static $randomUpdateBlocks = [
 		FIRE => true,
@@ -47,7 +58,13 @@ class Level{
 		SNOW_LAYER => true,
 		ICE => true,
 		RED_MUSHROOM => true,
-		BROWN_MUSHROOM => true
+		BROWN_MUSHROOM => true,
+		TORCH => true,
+		TALL_GRASS => true,
+		DEAD_BUSH => true,
+		DANDELION => true,
+		ROSE => true,
+		SNOW_BLOCK => true
 	];
 	
 	public function __construct(PMFLevel $level, Config $entities, Config $tiles, Config $blockUpdates, $name){
@@ -71,6 +88,8 @@ class Level{
 		$this->mobSpawner = new MobSpawner($this);
 		$this->randInt1 = 0x283AE83;
 		$this->randInt2 = 0x3C6EF35F;
+		$this->random = new MTRandom(1);
+		$this->skyDarken = 0;
 	}
 
 	public function close(){
@@ -219,6 +238,280 @@ class Level{
 		return false;
 	}
 	
+	public function isSolidBlockingTile($x, $y, $z){
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id <= 0){
+			return false;
+		}
+		$material = StaticBlock::$material[$id] ?? null;
+		if($material === null) $material = Material::$air;
+		if($material->isSolidBlocking()){
+			return StaticBlock::$isCubeShaped[$id] ?? true;
+		}
+		return false;
+	}
+	
+	public function getSignal($x, $y, $z, $side){
+		if($this->isSolidBlockingTile($x, $y, $z)){
+			return $this->hasDirectSignal($x, $y, $z);
+		}
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id > 0){
+			return StaticBlock::getBlock($id)::getSignal($this, $x, $y, $z, $side);
+		}
+		return 0;
+	}
+	
+	public function getDirectSignal($x, $y, $z, $side){
+		$id = $this->level->getBlockID($x, $y, $z);
+		if($id > 0){
+			return StaticBlock::getBlock($id)::getDirectSignal($this, $x, $y, $z, $side);
+		}
+		return 0;
+	}
+	
+	public function hasDirectSignal($x, $y, $z){
+		if($this->getDirectSignal($x, $y - 1, $z, 0) || $this->getDirectSignal($x, $y + 1, $z, 1) || $this->getDirectSignal($x, $y, $z - 1, 2) || $this->getDirectSignal($x, $y, $z + 1, 3) || $this->getDirectSignal($x - 1, $y, $z, 4)){
+			return true;
+		}
+		return $this->getDirectSignal($x + 1, $y, $z, 5) ? true : false;
+	}
+	
+	public function hasNeighborSignal($x, $y, $z){
+		if($this->getSignal($x, $y - 1, $z, 0) || $this->getSignal($x, $y + 1, $z, 1) || $this->getSignal($x, $y, $z - 1, 2) || $this->getSignal($x, $y, $z + 1, 3) || $this->getSignal($x - 1, $y, $z, 4)){
+			return true;
+		}
+		return $this->getSignal($x + 1, $y, $z, 5) ? true : false;
+	}
+	
+	public function getMaterial($x, $y, $z){
+		return StaticBlock::getMaterial($this->level->getBlockID($x, $y, $z));
+	}
+	
+	public function getTopSolidBlock($x, $z){
+		$v6 = 127;
+		while(true){
+			$v8 = $this->getMaterial($x, $v6, $z);
+			if(!$v8->blocksMotion || !$v6){
+				break;
+			}
+			--$v6;
+		}
+		while($v6){
+			$v11 = $this->level->getBlockID($x, $v6, $z);
+			if($v11){
+				$mat = StaticBlock::getMaterial($v11);
+				if($mat->blocksMotion && $mat !== Material::$leaves){
+					return $v6 + 1;
+				}
+			}
+			--$v6;
+		}
+		return -1;
+	}
+	
+	public function containsAnyLiquid(AxisAlignedBB $aabb){
+		$v5 = (int) floor($aabb->minX);
+		$v6 = (int) floor($aabb->maxX + 1.0);
+		$v8 = (int) floor($aabb->minY);
+		$v9 = (int) floor($aabb->maxY + 1.0);
+		$v11 = (int) floor($aabb->minZ);
+		$v12 = (int) floor($aabb->maxZ + 1.0);
+		for($x = $v5; $x < $v6; ++$x){
+			for($y = $v8; $y < $v9; ++$y){
+				for($z = $v11; $z < $v12; ++$z){
+					if(StaticBlock::getMaterial($this->level->getBlockID($x, $y, $z))->isLiquid){
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+	
+	public function isUnobstructed(AxisAlignedBB $aabb){
+		foreach($this->getEntitiesInAABB($aabb) as $e){
+			if(!$e->dead && $e->field_FC){
+				return false;
+			}
+		}
+		return true;
+	}
+	
+	public function countMobs(string $mobClass, $type = null){
+		$count = 0;
+		foreach($this->entityList as $e){
+			if($e instanceof $mobClass && ($type === null || $e->type === $type)){
+				++$count;
+			}
+		}
+		return $count;
+	}
+	
+	public function getNearestPlayer($x, $y, $z, $a5){
+		$v5 = -1.0;
+		$v11 = null;
+		foreach($this->players as $v12){
+			if(!($v12->entity instanceof Entity) || $v12->entity->dead){
+				continue;
+			}
+			$dx = $v12->entity->x - $x;
+			$dy = $v12->entity->y - $y;
+			$dz = $v12->entity->z - $z;
+			$v13 = $dx * $dx + $dy * $dy + $dz * $dz;
+			if(($a5 < 0.0 || $v13 < ($a5 * $a5)) && ($v5 == -1.0 || $v13 < $v5)){
+				$v5 = $v13;
+				$v11 = $v12;
+			}
+		}
+		return $v11;
+	}
+	
+	public function getBiomeSource(){
+		if($this->biomeSource === null){
+			$this->biomeSource = new BiomeSource($this);
+		}
+		return $this->biomeSource;
+	}
+	
+	public function getMobsAt(MobCategory $a3, $a4, $a5, $a6){
+		$v10 = $this->getBiomeSource()->getBiome($a4, $a6);
+		if($v10 instanceof Biome){
+			return $v10->getMobs($a3);
+		}
+		return [];
+	}
+	
+	public function getRandomMobSpawnAt(MobCategory $a3, $a4, $a5, $a6){
+		$v18 = $this->getMobsAt($a3, $a4, $a5, $a6);
+		if(!empty($v18)){
+			$v10 = 0;
+			foreach($v18 as $v){
+				$v10 += $v->rarity;
+			}
+			$v12 = $this->random->nextInt($v10);
+			foreach($v18 as $v){
+				$v12 -= $v->rarity;
+				if($v12 < 0){
+					return new MobSpawnerData($v->rarity, $v->mobtype, $v->min, $v->max);
+				}
+			}
+		}
+		return new MobSpawnerData(-128, 0, 0, 0);
+	}
+	
+	public function addEntity(Entity $e){
+		$api = $this->server->api->entity;
+		if($api->get($e->eid) === false){
+			$api->addRaw($e);
+		}
+		$api->spawnToAll($e);
+		return true;
+	}
+	
+	public function getSharedSpawnPos(){
+		return $this->getSpawn();
+	}
+	
+	/**
+	 * Approximate sky exposure (NostalgiaCore has no skylight layer).
+	 */
+	public function getSkyLight($x, $y, $z){
+		if($y > 127){
+			return 15;
+		}
+		for($yy = 127; $yy > $y; --$yy){
+			$id = $this->level->getBlockID($x, $yy, $z);
+			if($id > 0 && !StaticBlock::getIsTransparent($id)){
+				return 0;
+			}
+		}
+		return 15;
+	}
+	
+	public function getSkyBrightness($x, $y, $z){
+		if($y < 0){
+			return 0;
+		}
+		return $this->getSkyLight($x, $y, $z);
+	}
+	
+	public function canSeeSky($x, $y, $z){
+		return $this->getSkyLight((int) $x, (int) $y, (int) $z) > 0;
+	}
+	
+	public function getBrightness($x, $y, $z){
+		$v2 = $this->getRawBrightness((int) $x, (int) $y, (int) $z);
+		if($v2 < 0) $v2 = 0;
+		elseif($v2 > 15) $v2 = 15;
+		$a = 1.0 - (float) $v2 * 0.0625;
+		return ((1.0 - $a) / ($a * 3.0 + 1.0)) * 0.95 + 0.15;
+	}
+	
+	public function getTimeOfDay($a2 = 1.0){
+		$time = $this->stopTime ? $this->startTime : $this->getTime();
+		$v3 = (((($time % 19200) + $a2) / 19200.0) - 0.25);
+		if($v3 < 0.0) $v3 += 1.0;
+		if($v3 > 1.0) $v3 -= 1.0;
+		$v4 = 1.0 - (cos($v3 * M_PI) + 1.0) * 0.5;
+		return $v3 + (($v4 - $v3) / 3.0);
+	}
+	
+	public function getSkyDarken($a2 = 1.0){
+		$timeOfDay = $this->getTimeOfDay($a2);
+		$v3 = cos(($timeOfDay * 3.1416) + ($timeOfDay * 3.1416));
+		$v4 = 1.0 - (($v3 + $v3) + 0.5);
+		if($v4 < 0.0){
+			$v4 = 0.0;
+		}elseif($v4 > 0.8){
+			$v4 = 0.8;
+		}
+		return (int) ($v4 * 11.0);
+	}
+	
+	public function updateSkyBrightness(){
+		$sd = $this->getSkyDarken(1.0);
+		if($sd == $this->skyDarken){
+			return false;
+		}
+		$this->skyDarken = $sd;
+		return true;
+	}
+	
+	public function updateSkyDarken(){
+		if(!$this->updateSkyBrightness()){
+			return;
+		}
+	}
+	
+	/**
+	 * @param Entity $a2
+	 * @param AxisAlignedBB $bb
+	 * @return Entity[]
+	 */
+	public function getEntities(Entity $a2, AxisAlignedBB $bb){
+		$ents = [];
+		$minChunkX = (int) floor(($bb->minX - 2) / 16);
+		$maxChunkX = (int) floor(($bb->maxX + 2) / 16);
+		$minChunkZ = (int) floor(($bb->minZ - 2) / 16);
+		$maxChunkZ = (int) floor(($bb->maxZ + 2) / 16);
+		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
+			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
+				$ind = "$chunkX $chunkZ";
+				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
+					$e = $this->entityList[$entid] ?? null;
+					if($e instanceof Entity && $e->eid !== $a2->eid
+						&& $bb->maxX > $e->boundingBox->minX && $bb->minX < $e->boundingBox->maxX
+						&& $bb->maxY > $e->boundingBox->minY && $bb->minY < $e->boundingBox->maxY
+						&& $bb->maxZ > $e->boundingBox->minZ && $bb->minZ < $e->boundingBox->maxZ){
+						$ents[$entid] = $e;
+					}
+				}
+			}
+		}
+		return $ents;
+	}
+	
 	public function handleMaterialAcceleration(AxisAlignedBB $aabb, Material $material, Entity $entity){
 		$minX = floor($aabb->minX);
 		$maxX = ceil($aabb->maxX);
@@ -297,6 +590,12 @@ class Level{
 	public function isDay(){
 		return $this->getTime() % 19200 < TimeAPI::$phases["sunset"];
 	}
+	public function setNightMode($v){
+		$this->nightMode = $v ? 1 : 0;
+	}
+	public function isNightMode(){
+		return $this->nightMode;
+	}
 	public function isNight(){
 		$t = $this->getTime() % 19200;
 		return $t < TimeAPI::$phases["sunrise"] && $t > TimeAPI::$phases["sunset"];
@@ -333,14 +632,17 @@ class Level{
 			$updates = $this->server->query("SELECT x,y,z,type,delay FROM blockUpdates WHERE level = '" . $this->getName() . "';");
 			if($updates !== false and $updates !== true){
 				$timeu = microtime(true);
-				while(($bupdate = $updates->fetchArray(SQLITE3_ASSOC)) !== false){
-					$bupdate["delay"] = max(1, ($bupdate["delay"] - $timeu) * 20);
-					$blockUpdates[] = $bupdate;
+				while(($row = $updates->fetchArray(SQLITE3_NUM)) !== false){
+					// Reuse the same keys for every entry, including large pre-existing queues.
+					$blockUpdates[] = ["x" => $row[0], "y" => $row[1], "z" => $row[2],
+						"type" => $row[3], "delay" => max(1, ($row[4] - $timeu) * 20)];
 				}
 			}
 
 			$this->blockUpdates->setAll($blockUpdates);
 			$this->blockUpdates->save();
+			// SQLite holds the live queue; the YAML snapshot is only needed during save.
+			$this->blockUpdates->setAll([]);
 		}
 
 		$this->level->setData("time", (int) $this->time);
@@ -588,14 +890,62 @@ class Level{
 	 * @param int $y
 	 * @param int $z
 	 */
-	public function getRawBrightness(int $x, int $y, int $z){
-		//TODO special way to do it for some blocks
-		
-		$bl = $this->level->getBlockLight($x, $y, $z);
-		$l = 0; ///*$this->level->getBrightness(LIGHTLAYER_SKY, $x, $y, $z)*/ (15 - $this->skyDarken); no skylight is implemnted
-		if($bl > $l) $l = $bl;
-		if($l < 0) $l = 0;
-		return $l;
+	public function getSeenPercent(Vector3 $a2, AxisAlignedBB $a3){
+		//Ported from Level::getSeenPercent (MCPE 0.8.1)
+		$v3 = 0;
+		$v7 = 0.0;
+		$v8 = 0;
+		$v9 = $a3->maxY - $a3->minY;
+		$v10 = ($v9 + $v9) + 1.0;
+		$v11 = ($a3->maxZ - $a3->minZ) + ($a3->maxZ - $a3->minZ);
+		$v12 = 1.0 / (($a3->maxX - $a3->minX) + ($a3->maxX - $a3->minX) + 1.0);
+		$v13 = 1.0 / $v10;
+		do{
+			$v15 = 0.0;
+			do{
+				$v14 = 0.0;
+				do{
+					++$v3;
+					$start = new Vector3($a3->minX + ($a3->maxX - $a3->minX) * $v7, $a3->minY + ($a3->maxY - $a3->minY) * $v15, $a3->minZ + ($a3->maxZ - $a3->minZ) * $v14);
+					$a1 = $this->rayTraceBlocks($start, $a2);
+					$v14 += 1.0 / ($v11 + 1.0);
+					if($a1 === null){
+						++$v8;
+					}
+				}while($v14 <= 1.0);
+				$v15 += $v13;
+			}while($v15 <= 1.0);
+			$v7 += $v12;
+		}while($v7 <= 1.0);
+		return $v8 / $v3;
+	}
+	
+	public function getRawBrightness($x, $y, $z, $recursive = true){
+		if($recursive){
+			$v9 = $this->level->getBlockID($x, $y, $z);
+			if($v9 == SLAB || $v9 == FARMLAND || $v9 == WOOD_SLAB){
+				$rawbright = $this->getRawBrightness($x, $y + 1, $z, false);
+				$v15 = $this->getRawBrightness($x + 1, $y, $z, false);
+				$v11 = $this->getRawBrightness($x - 1, $y, $z, false);
+				$v12 = $this->getRawBrightness($x, $y, $z + 1, false);
+				$result = $this->getRawBrightness($x, $y, $z - 1, false);
+				if($v15 >= $rawbright) $rawbright = $v15;
+				if($rawbright >= $v11) $v11 = $rawbright;
+				if($v11 >= $v12) $v12 = $v11;
+				if($v12 >= $result) return $v12;
+				return $result;
+			}
+		}
+		if($y < 0){
+			return 0;
+		}
+		if($y > 127){
+			return max(0, 15 - $this->skyDarken);
+		}
+		$v10 = $this->getSkyLight((int) $x, (int) $y, (int) $z) - $this->skyDarken;
+		$res = $this->level->getBlockLight((int) $x, (int) $y, (int) $z);
+		if($res < $v10) return $v10;
+		return $res;
 	}
 	
 	/**
@@ -718,6 +1068,22 @@ class Level{
 	}
 	public function onTick(PocketMinecraftServer $server, $currentTime){
 		$this->level->forceLightUpdatesIfNeeded();
+		$this->updateSkyBrightness();
+		
+		$this->spawnMonsters = MobSpawner::$spawnMobs ? 1 : 0;
+		$this->spawnAnimals = MobSpawner::$spawnAnimals ? 1 : 0;
+		if($this->spawnMonsters || $this->spawnAnimals){
+			if(self::$_D6E4DF90 + 1 > 1){
+				self::$_D6E4DF90 = 0;
+				$spawnMonsters = $this->spawnMonsters;
+				if($spawnMonsters) $spawnMonsters = $server->difficulty > 0;
+				$spawnAnimals = $this->spawnAnimals;
+				if($spawnAnimals) $spawnAnimals = ($this->getTime() % 400) <= 1;
+				MobSpawner::tick($this, $spawnMonsters, $spawnAnimals);
+			}else{
+				++self::$_D6E4DF90;
+			}
+		}
 		
 		if(!$this->stopTime) ++$this->time;
 		for($cX = 0; $cX < 16; ++$cX){
@@ -820,11 +1186,6 @@ class Level{
 		
 		$this->checkSleep();
 		
-		if($server->ticks % 100 === 0){
-			$this->mobSpawner->handle();
-		}
-		
-		
 		foreach($this->players as $player){
 			if(!$player->spawned) continue;
 			foreach($post as $eid){
@@ -853,6 +1214,10 @@ class Level{
 	}
 	
 	public function isBoundingBoxOnFire(AxisAlignedBB $bb){
+		return $this->containsFireTile($bb);
+	}
+	
+	public function containsFireTile(AxisAlignedBB $bb){
 		$minX = floor($bb->minX);
 		$maxX = floor($bb->maxX + 1);
 		$minY = floor($bb->minY);
@@ -1082,6 +1447,31 @@ class Level{
 	 * @return GenericBlock | false if failed
 	 */
 	
+	/**
+	 * vanilla LevelSource::getTile - block id at position
+	 */
+	public function getTile($x, $y, $z){
+		$b = $this->level->getBlock((int)$x, (int)$y, (int)$z);
+		return $b[0];
+	}
+
+	/**
+	 * vanilla Level::findPath(Entity*, Entity*, float, bool, bool, bool, bool)
+	 * flags: canPassDoors, canOpenDoors, avoidWater, canFloat
+	 */
+	public function findPath(Entity $e, Entity $to, $radius, $a5 = true, $a6 = false, $a7 = false, $a8 = true){
+		$finder = new PathFinder($this, $a5, $a6, $a7, $a8);
+		return $finder->findPathEntity($e, $to, $radius);
+	}
+
+	/**
+	 * vanilla Level::findPath(Entity*, int, int, int, float, bool, bool, bool, bool)
+	 */
+	public function findPathXYZ(Entity $e, $x, $y, $z, $rad, $a7 = true, $a8 = false, $a9 = false, $a10 = true){
+		$finder = new PathFinder($this, $a7, $a8, $a9, $a10);
+		return $finder->findPathXYZ($e, $x, $y, $z, $rad);
+	}
+
 	public function getBlockWithoutVector($x, $y, $z, $positionfy = true){
 		$b = $this->level->getBlock((int)$x, (int)$y, (int)$z);
 		return BlockAPI::get($b[0], $b[1], $positionfy ? new Position($x, $y, $z, $this) : false);

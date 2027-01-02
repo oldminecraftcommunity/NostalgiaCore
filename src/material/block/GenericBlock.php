@@ -50,15 +50,41 @@ class GenericBlock extends Block{
 	public static function onPlace(Level $level, $x, $y, $z){
 		[$id, $meta] = $level->level->getBlock($x, $y, $z);
 		if(StaticBlock::getHasPhysics($id)){
+			if($level->isDecorating){
+				self::settleBlock($level, $x, $y, $z, $id, $meta);
+				return;
+			}
 			ServerAPI::request()->api->block->scheduleBlockUpdateXYZ($level, $x, $y, $z, BLOCK_UPDATE_SCHEDULED, 2); //tick delay == 2
 		}else{
 			parent::onPlace($level, $x, $y, $z);
 		}
 	}
 	
+	// HeavyTile::instaFall: settle gravel and sand without queuing ticks during decoration.
+	private static function settleBlock(Level $level, $x, $y, $z, $id, $meta){
+		$landing = $y;
+		while($landing > 0){
+			$below = $level->level->getBlockID($x, $landing - 1, $z);
+			if($below != AIR && $below != FIRE && !StaticBlock::getIsLiquid($below)){
+				break;
+			}
+			--$landing;
+		}
+		if($landing != $y){
+			$level->level->setBlock($x, $y, $z, AIR);
+			if($landing > 0){
+				$level->level->setBlock($x, $landing, $z, $id, $meta);
+			}
+		}
+	}
+
 	public static function onUpdate(Level $level, $x, $y, $z, $type){
 		[$id, $meta] = $level->level->getBlock($x, $y, $z);
 		if(StaticBlock::getHasPhysics($id)){
+			if($level->isDecorating){
+				self::settleBlock($level, $x, $y, $z, $id, $meta);
+				return;
+			}
 			$down = $level->level->getBlockID($x, $y - 1, $z);
 			
 			if($down == AIR || StaticBlock::getIsLiquid($down)){
@@ -67,6 +93,7 @@ class GenericBlock extends Block{
 					"y" => $y,
 					"z" => $z + 0.5,
 					"Tile" => $id,
+					"Data" => $meta,
 				);
 				$server = ServerAPI::request();
 				$e = $server->api->entity->add($level, ENTITY_FALLING, FALLING_SAND, $data);

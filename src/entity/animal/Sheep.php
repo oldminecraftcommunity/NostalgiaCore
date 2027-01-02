@@ -10,7 +10,7 @@ class Sheep extends Animal{
 		$this->setHealth($this->data["Health"] ?? 8, "generic", allowHarm: false);
 		$this->setName("Sheep");
 		$this->data["Sheared"] = $this->data["Sheared"] ?? 0;
-		$this->data["Color"] = $this->data["Color"] ?? $this->sheepColor();
+		$this->setColor($this->data["Color"] ?? $this->sheepColor());
 		$this->setSpeed(0.25);
 		
 		$this->ai->addTask(new TaskRandomWalk(1.0));
@@ -29,7 +29,7 @@ class Sheep extends Animal{
 		$child = parent::spawnChild($mate);
 		if($child instanceof Sheep){
 			if($mate instanceof Sheep){
-				$child->setColor(mt_rand(0, 1) == 0 ? $this->getColor() : $mate->getColor());
+				$child->setColor($this->level->random->nextInt(2) ? $this->getColor() : $mate->getColor());
 			}else{
 				$child->setColor($this->getColor());
 			}
@@ -45,12 +45,10 @@ class Sheep extends Animal{
 	}
 	
 	public function eatGrass(){
-		$this->setSheared(0);
 		if($this->isBaby()){
-			$age = $this->getAge() + 1200;
-			if($age > 0) $age = 0; //TODO simplify
-			$this->setAge($age);
+			$this->setAge(min(0, $this->getAge() + 1200));
 		}
+		$this->setSheared(0);
 	}
 	
 	public function setSheared($v = null){
@@ -67,11 +65,11 @@ class Sheep extends Animal{
 	}
 	
 	public function switchColorMeta($meta){
-		return abs($meta - 15);
+		return ~$meta & 0x0F;
 	}
 	
 	public function setColor($meta){
-		$this->data["Color"] = $meta;
+		$this->data["Color"] = $meta & 0x0F;
 	}
 	public function getDrops(){
 		return ($this->isBaby() || $this->isSheared()) ? parent::getDrops() : [
@@ -86,25 +84,35 @@ class Sheep extends Animal{
 	public function interactWith(Entity $e, $action){
 		if($e->isPlayer() && $action === InteractPacket::ACTION_HOLD){
 			$slot = $e->player->getHeldItem();
-			if($slot->getID() === SHEARS){
+			if($slot->getID() === DYE && !$this->isSheared() && $slot->count > 0){
+				$color = $this->switchColorMeta($slot->getMetadata());
+				if($this->getColor() !== $color){
+					$this->setColor($color);
+					$this->updateMetadata();
+					$e->player->consumeSingleItem();
+					return true;
+				}
+			}else if($slot->getID() === SHEARS){
 				if(!$this->isSheared() && !$this->isBaby()){
 					$this->setSheared(1);
-					$speedX = (lcg_value() * 0.2 - 0.1) + (lcg_value() - lcg_value()) * 0.1;
-					$speedZ = (lcg_value() * 0.2 - 0.1) + (lcg_value() - lcg_value()) * 0.1;
-					$speedY =  0.2 + (lcg_value()) * 0.05;
-					$this->server->api->entity->dropRawPos($this->level, $this->x, $this->y + 1, $this->z, BlockAPI::getItem(WOOL, $this->getColor(), mt_rand(1, 3)), $speedX, $speedY, $speedZ);
+					// MCPE rolls again for each piece of wool, including the first.
+					for($i = 0; $i <= $this->random->nextInt(3); ++$i){
+						// The item's initial motion uses a separate random source.
+						$speedX = lcg_value() * 0.2 - 0.1;
+						$speedZ = lcg_value() * 0.2 - 0.1;
+						$speedY = 0.2 + $this->random->nextFloat() * 0.05;
+						$speedX += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+						$speedZ += ($this->random->nextFloat() - $this->random->nextFloat()) * 0.1;
+						$this->server->api->entity->dropRawPos($this->level, $this->x, $this->y + 1.0, $this->z, BlockAPI::getItem(WOOL, $this->getColor(), 1), $speedX, $speedY, $speedZ);
+					}
 					$slot->hurtAndBreak(1, $e->player);
 				}
 				return true;
-			}elseif($slot->getID() === DYE){
-				$this->setColor($this->switchColorMeta($slot->getMetadata()));
-				
-				$e->player->consumeSingleItem();
 			}
 		}
 		return parent::interactWith($e, $action);
 	}
-	
+
 	public function getMetadata(){
 		$d = parent::getMetadata();
 		if(!isset($this->data["Sheared"])){
@@ -115,22 +123,19 @@ class Sheep extends Animal{
 	}
 	
 	public function sheepColor(){ //a method from 0.8.1
-		$c = mt_rand(0,100);
-		if($c <= 4){
-			return 0xF; //white
-		}
-		if($c <= 9){
-			return 0x7;
-		}
-		if($c <= 14){
-			return 0x8;
-		}
-		if($c <= 17){
-			return 0xC;
-		}
-		if(mt_rand(0, 500)){
-			return 0x0;
-		}
-		return 0x6;
+		return self::getSheepColor($this->random);
+	}
+	
+	public function finalizeMobSpawn(){
+		$this->setColor(Sheep::getSheepColor($this->random));
+	}
+	
+	public static function getSheepColor($random){
+		$color = $random->nextInt(100);
+		if($color <= 4) return 15;
+		if($color <= 9) return 7;
+		if($color <= 14) return 8;
+		if($color <= 17) return 12;
+		return $random->nextInt(500) == 0 ? 6 : 0;
 	}
 }

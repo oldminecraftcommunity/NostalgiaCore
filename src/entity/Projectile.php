@@ -14,9 +14,12 @@ abstract class Projectile extends Entity{
 		$this->gravity = 0.03;
 		$this->setSize(0.25, 0.25);
 		
-		$this->x -= cos($this->yaw / 180 * M_PI) * 0.16;
+		$v8 = ($this->yaw / 180.0) * M_PI;
+		$v9 = cos($v8);
+		$v13 = sin($v8);
+		$this->x -= $v9 * 0.16;
 		$this->y -= 0.1;
-		$this->z -= cos($this->yaw / 180 * M_PI) * 0.16;
+		$this->z -= $v13 * 0.16;
 		$this->boundingBox->setBounds($this->x - $this->radius, $this->y - $this->yOffset /*+ $this->ySize*/, $this->z - $this->radius, $this->x + $this->radius, $this->y - $this->yOffset + $this->height /*+ $this->ySize*/, $this->z + $this->radius);
 		$shooter = $data["shooter"] ?? false;
 		if($shooter !== false) $shooter = $this->level->entityList[$shooter] ?? false;
@@ -47,25 +50,29 @@ abstract class Projectile extends Entity{
 		
 	}
 	
-	public function shoot($d, $d1, $d2, $f, $f1){ //unchecked, may be not same as arrow
-		$f2 = sqrt($d * $d + $d1 * $d1 + $d2 * $d2);
-		$d /= $f2;
-		$d1 /= $f2;
-		$d2 /= $f2;
-		$d += $this->random->nextGaussian() * 0.0075 * $f1;
-		$d1 += $this->random->nextGaussian() * 0.0075 * $f1;
-		$d2 += $this->random->nextGaussian() * 0.0075 * $f1;
-		$d *= $f;
-		$d1 *= $f;
-		$d2 *= $f;
-		$this->speedX = $d;
-		$this->speedY = $d1;
-		$this->speedZ = $d2;
-		$f3 = sqrt($d * $d + $d2 * $d2);
-		$this->yaw = (atan2($d, $d2) * 180) / M_PI;
-		$this->pitch = (atan2($d1, $f3) * 180) / M_PI;
+	public function shoot($d, $d1, $d2, $f, $f1){ //Ported from Throwable::shoot (MCPE 0.8.1)
+		$v10 = sqrt($d * $d + $d1 * $d1 + $d2 * $d2);
+		if($v10 < 0.001){
+			$nrmX = 0.0;
+			$nrmY = 0.0;
+			$nrmZ = 0.0;
+		}else{
+			$nrmX = $d / $v10;
+			$nrmY = $d1 / $v10;
+			$nrmZ = $d2 / $v10;
+		}
+		$mx = ($nrmX + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
+		$my = ($nrmY + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
+		$mz = ($nrmZ + $this->random->nextGaussian() * 0.0075 * $f1) * $f;
+		$this->speedX = $mx;
+		$this->speedY = $my;
+		$this->speedZ = $mz;
+		$v19 = sqrt($mx * $mx + $mz * $mz);
+		$this->yaw = (atan2($mx, $mz) * 180.0) / M_PI;
+		$this->pitch = (atan2($my, $v19) * 180.0) / M_PI;
 		$this->updatePosition();
 	}
+
 	
 	public function update($now){
 		$this->lastX = $this->x;
@@ -78,29 +85,7 @@ abstract class Projectile extends Entity{
 		$this->lastSpeedZ = $this->speedZ;
 		$this->needsUpdate = true;
 		$this->handleWaterMovement();
-		if($this->fire > 0){
-			if(!$this->isImmuneToFire){
-				if(($this->fire % 20) == 0){
-					$this->harm(1, "burning");
-				}
-				--$this->fire;
-			}else{
-				$this->fire -= 4;
-				if($this->fire <= 0) $this->fire = 0;
-			}
-			
-			if($this->fire <= 0){
-				$this->updateMetadata();
-			}
-		}
-		
-		if($this->handleLavaMovement()){
-			if(!$this->isImmuneToFire){
-				$this->harm(4, "fire");
-				$oldOnFire = $this->fire;
-				if($oldOnFire < 20*30) $this->fire = 20*30; //30 seconds
-			}
-		}
+		$this->tickFire();
 		
 		if($this->isInVoid()){
 			$this->outOfWorld();

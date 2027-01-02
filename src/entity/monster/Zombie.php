@@ -7,62 +7,48 @@ class Zombie extends Monster{
 		$this->setHealth($this->data["Health"] ?? 12, "generic", allowHarm: false);
 		$this->setName("Zombie");
 		$this->setSpeed(0.23);
-		
-		$this->ai->addTask(new TaskRandomWalk(1.0));
-		$this->ai->addTask(new TaskLookAround());
-		$this->ai->addTask(new TaskSwimming());
-		$this->ai->addTask(new TaskAttackPlayer(1.0, 16));
+		$this->attackDamage = 4;
+		// vanilla 0.8.1: Zombie uses the old AI (useNewAi == false),
+		// its goalSelector entries are registered but never tick.
 	}
-	
+
 	public function getArmorValue(){
 		return 2;
 	}
-	
+
+	public $skyCheckCounter = 0;
 	public function updateBurning(){
-		if($this->fire > 0 || !$this->level->isDay() || $this->inWater){
-			return false;
-		}
-		//bad fix for burning in water
-		[$block, $meta] = $this->level->level->getBlock((int)$this->x, (int)$this->y, (int)$this->z);
-		if($block == WATER || $block == STILL_WATER){
-			$v16 = ((int)$this->y + 1) - LiquidBlock::getPercentAir($meta);
-			if($this->boundingBox->intersectsWith(new AxisAlignedBB((int)$this->x, (int)$this->y, (int)$this->z, (int)$this->x + 1, $v16, (int)$this->z + 1))){
-				return false;
+		++$this->skyCheckCounter;
+		if(($this->skyCheckCounter & 1) != 0 && !$this->inWater && !$this->isOnFire() && $this->level->isDay() && $this->getBrightness(1) > 0.5){
+			if($this->level->canSeeSky((int) floor($this->x), (int) floor($this->y), (int) floor($this->z))){
+				$this->setOnFire(8);
+				$this->updateMetadata();
+				return true;
 			}
 		}
-		
-		for($y = (int)$this->y; $y < 129; $y++){
-			$block = $this->level->level->getBlockID(floor($this->x), $y, floor($this->z));
-			if(StaticBlock::getIsSolid($block)){
-				return false;
-			}
-		}
-		if($block === AIR){
-			$oldFire = $this->fire;
-			$this->fire = 160; //Value from 0.8.1
-			if(($oldFire > 0 && $this->fire <= 0) || ($oldFire <= 0 && $this->fire > 0)){
-				$this->updateMetadata(); //TODO rewrite metadata
-			}
-			return true;
-		}else{
-			return false;
-		}
+		return false;
 	}
-	
+
 	public function getAttackDamage(){
-		return 4;
+		return $this->attackDamage;
 	}
 
 	public function updateEntityMovement(){
 		$this->updateBurning();
 		return parent::updateEntityMovement();
 	}
-	
+
 	public function getDrops(){
-		return [
-			[CARROT, 0, Utils::chance(0.83) ? 1 : 0],
-			[POTATO, 0, Utils::chance(0.83) ? 1 : 0],
-			[FEATHER, 0, mt_rand(0,2)]
-		];
+		$drops = [];
+		if($this->random->nextInt(4) == 0){
+			$drops[] = [FEATHER, 0, 1];
+		}
+		if($this->random->nextInt(40) == 0){
+			$drops[] = [CARROT, 0, 1];
+		}
+		if($this->random->nextInt(40) == 0){
+			$drops[] = [POTATO, 0, 1];
+		}
+		return $drops;
 	}
 }

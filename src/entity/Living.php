@@ -2,7 +2,7 @@
 
 abstract class Living extends Entity implements Pathfindable{
 	
-	public static $despawnMobs, $despawnTimer, $entityPushing = false;
+	public static $despawnMobs, $despawnTimer, $entityPushing = true;
 	
 	public static $pathfinderTest = false;
 	
@@ -14,6 +14,7 @@ abstract class Living extends Entity implements Pathfindable{
 	public $target, $ai;
 	public $pathFinder, $path = null, $currentIndex = 0, $currentNode, $pathFollower;
 	public $ticksExisted = 0;
+	public $noActionTime = 0;
 	
 	public $landMovementFactor = 0.1;
 	public $jumpMovementFactor = 0.02;
@@ -30,6 +31,7 @@ abstract class Living extends Entity implements Pathfindable{
 		$this->canBeAttacked = true;
 		$this->hasGravity = true;
 		$this->hasKnockback = true;
+		$this->field_FC = true;
 		
 		//if(self::$despawnMobs) $this->server->schedule(self::$despawnTimer, [$this, "close"]); //900*20
 	}
@@ -86,36 +88,12 @@ abstract class Living extends Entity implements Pathfindable{
 	}
 	
 	public function collideHandler(){
-		$bb = $this->boundingBox->expand(0.2, 0, 0.2);
-		$minChunkX = ((int)($bb->minX)) >> 4;
-		$minChunkZ = ((int)($bb->minZ)) >> 4;
-		$maxChunkX = ((int)($bb->minX)) >> 4;
-		$maxChunkZ = ((int)($bb->minZ)) >> 4;
-		
-		//TODO also index by chunkY?
-		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
-			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
-				$ind = "$chunkX $chunkZ";
-				foreach($this->level->entityListPositioned[$ind] ?? [] as $entid){
-					if(($this->level->entityList[$entid] ?? null) instanceof Entity){
-						if($this->level->entityList[$entid]->isPushable() && $bb->intersectsWith($this->level->entityList[$entid]->boundingBox)){
-							$this->level->entityList[$entid]->applyCollision($this);
-						}
-					}
-				}
-			}
-		}
+		$this->pushEntities();
 	}
 	
 	public function update($now){
-		if(self::$despawnMobs && ++$this->ticksExisted > self::$despawnTimer){
-			$this->close();
-			return;
-		}
 		if($this->closed) return;
-	
-		$check = $this->level->mobSpawner->checkDespawn($this);
-		if($check){
+		if(self::$despawnMobs && $this->level->mobSpawner->checkDespawn($this)){
 			$this->close();
 			return;
 		}
@@ -126,8 +104,16 @@ abstract class Living extends Entity implements Pathfindable{
 	private static $lastPathEID = 10000000;
 	public static $pathfind = true;
 	public function updateEntityMovement(){
+		$oldAi = $this instanceof PathfinderMob && !$this->useNewAi() && !self::$pathfinderTest;
+		$this->moveForward = $this->moveStrafing = 0.0;
 		if(!$this->dead && Entity::$allowedAI && $this->idleTime <= 0 && !self::$pathfinderTest) {
-			$this->ai->updateTasks();
+			if($oldAi){
+				$this->updateAi();
+				$this->headYaw = $this->yaw;
+			}else{
+				$this->ai->updateTasks();
+			}
+			if($this->closed) return;
 		}
 		if(self::$pathfinderTest){
 			if(!$this->hasPath()){
@@ -173,7 +159,11 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		//not exactly here
+		if(!$oldAi){
+			$this->ai->mobController->movementTick();
+			$this->ai->mobController->rotateTick();
+		}
+		$this->ai->mobController->jumpTick();
 		if($this->jumping){
 			if(!$this->inWater && !$this->inLava){
 				if($this->onGround && $this->jumpTicks <= 0){
@@ -188,24 +178,17 @@ abstract class Living extends Entity implements Pathfindable{
 		}
 		
 		
-		$this->ai->mobController->movementTick();
-		$this->ai->mobController->rotateTick();
-		$this->ai->mobController->jumpTick();
-		
 		if(abs($this->speedX) < self::MIN_POSSIBLE_SPEED) $this->speedX = 0;
 		if(abs($this->speedZ) < self::MIN_POSSIBLE_SPEED) $this->speedZ = 0;
 		if(abs($this->speedY) < self::MIN_POSSIBLE_SPEED) $this->speedY = 0;
 		$this->moveStrafing *= 0.98;
 		$this->moveForward *= 0.98;
-		$savedLandFactor = $this->landMovementFactor;
-		$this->landMovementFactor *= $this->getSpeedModifer();
+		if($oldAi) $this->aiMoveSpeed = $this->getSpeed();
 		$this->moveEntityWithHeading($this->moveStrafing, $this->moveForward);
-		$this->landMovementFactor = $savedLandFactor;
-		//Yaw rotation in 1.5 is handled in a bit different place but hopefully this will work too
-		$this->ai->mobController->updateHeadYaw();
+		if(!$oldAi) $this->ai->mobController->updateHeadYaw();
 		
 		if(self::$entityPushing){
-			$this->collideHandler();
+			$this->pushEntities();
 		}
 	}
 	
@@ -259,14 +242,9 @@ abstract class Living extends Entity implements Pathfindable{
 			
 			$var8 = 0.16277 / ($friction*$friction*$friction);
 			
-			if($this->onGround){
-				$var5 = $this->getAIMoveSpeed();  //in vanilla it returns either this.seed or calls getBaseSpeed(depending on useNewAi)
-				$var5 *= $var8; //in vanilla it also multiplies by speedModifer
-			}else{
-				$var5 = $this->jumpMovementFactor;
-			}
-			
-			$this->moveFlying($strafe, $forward, $var5);
+			$modifier = $this instanceof PathfinderMob ? $this->getWalkingSpeedModifier() : $this->getSpeedModifer();
+			$acceleration = $this->onGround ? $this->getAIMoveSpeed() * $var8 : $this->jumpMovementFactor;
+			$this->moveFlying($strafe, $forward, $acceleration * $modifier);
 			//recalculating friction, might be not neccessary
 			$friction = 0.91;
 			

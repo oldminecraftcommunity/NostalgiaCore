@@ -30,6 +30,7 @@ class MobController
 	public $isLooking = false;
 	
 	public $headYawIsYaw = false;
+	public $avoidSun = false;
 	
 	public function __construct($e){
 		$this->entity = $e;
@@ -45,6 +46,12 @@ class MobController
 		$this->jumping = $b;
 	}
 	
+	public function setAvoidSun($b){
+		$this->avoidSun = (bool) $b;
+	}
+	public function getAvoidSun(){
+		return $this->avoidSun;
+	}
 	public function isRotationCompleted(){
 		return $this->finalHeadYaw === $this->entity->headYaw;
 	}
@@ -91,7 +98,6 @@ class MobController
 	
 	public function movementTick(){
 		$this->entity->moveForward = 0;
-		
 		if($this->updateMove){
 			$this->updateMove = false;
 			$v1 = floor($this->entity->boundingBox->minY + 0.5);
@@ -105,9 +111,9 @@ class MobController
 			if($v8 >= 0.00000025){
 				$v10 = (atan2($diffZ, $diffX) * 180 / M_PI) - 90;
 				$this->entity->yaw = self::limitAngle($this->entity->yaw, $v10, 30);
-				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed() * $this->entity->getSpeedModifer());
+				$this->entity->setAIMoveSpeed($this->speedMultiplier * $this->entity->getSpeed());
 				
-				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1 && $this->entity->isCollidedHorizontally){
+				if($diffY > 0 && $diffX*$diffX + $diffZ*$diffZ < 1){
 					 $this->setJumping(true);
 				}
 			}
@@ -121,10 +127,12 @@ class MobController
 	}
 	
 	public function updateHeadYaw(){
+		// MCPE 0.8.1 uses BodyControl for animals, with separate walking and body yaw.
+		$isAnimal = $this->entity instanceof Animal;
 		$diffX = $this->entity->x - $this->entity->lastX;
 		$diffZ = $this->entity->z - $this->entity->lastZ;
 		if(($diffX*$diffX + $diffZ*$diffZ) > 0.00000025){
-			$this->entity->renderYawOffset = $this->entity->yaw;
+			$this->entity->renderYawOffset = $isAnimal ? self::limitAngle($this->entity->renderYawOffset, $this->entity->yaw, 10) : $this->entity->yaw;
 			$this->entity->headYaw = self::limitAngle2($this->entity->renderYawOffset, $this->entity->headYaw, 75);
 			$this->headYaw = $this->entity->headYaw;
 			$this->someTicker = 0;
@@ -141,6 +149,9 @@ class MobController
 				}
 			}
 			$this->entity->renderYawOffset = self::limitAngle2($this->entity->headYaw, $this->entity->renderYawOffset, $v5);
+			if($isAnimal){
+				$this->entity->yaw = $this->entity->renderYawOffset;
+			}
 		}
 	}
 	

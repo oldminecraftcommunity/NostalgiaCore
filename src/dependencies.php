@@ -107,8 +107,11 @@ require_once(FILE_PATH . "/src/entity/Pathfindable.php");
 require_once(FILE_PATH . "/src/entity/Entity.php");
 require_once(FILE_PATH . "/src/entity/Living.php");
 require_once(FILE_PATH . "/src/entity/Creature.php");
+require_once(FILE_PATH . "/src/entity/PathfinderMob.php");
 require_once(FILE_PATH . "/src/entity/Ageable.php");
 require_once(FILE_PATH . "/src/entity/Animal.php");
+require_once(FILE_PATH . "/src/entity/MobCategory.php");
+require_once(FILE_PATH . "/src/entity/MobFactory.php");
 
 require_once(FILE_PATH . "/src/world/MobSpawner.php");
 

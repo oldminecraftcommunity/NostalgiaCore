@@ -93,6 +93,9 @@ class Player{
 	private $eid = false;
 	private $startAction = false;
 	public $isSleeping = false;
+	public $foodData;
+	public $item = null;
+	public $useItemDuration = 0;
 	public $sleepingTime = 0;
 	private $chunksOrder = [];
 	private $lastMeasure = 0;
@@ -215,6 +218,7 @@ class Player{
 		$this->slot = 0;
 		$this->hotbar = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 		$this->packetStats = [0, 0];
+		$this->foodData = new SimpleFoodData();
 		
 		$this->buffer = new RakNetPacket(RakNetInfo::DATA_PACKET_0);
 		$this->buffer->data = [];
@@ -2117,6 +2121,16 @@ class Player{
 	}
 	
 	public function entityTick(){
+		if($this->foodData instanceof SimpleFoodData){
+			$this->foodData->tick($this);
+		}
+		if($this->item !== null){
+			--$this->useItemDuration;
+			$held = $this->getHeldItem();
+			if(!($held instanceof Item) || $held->getID() !== $this->item->getID() || $held->getMetadata() !== $this->item->getMetadata() || $held->count !== $this->item->count){
+				$this->stopUsingItem();
+			}
+		}
 		if($this->isSleeping) ++$this->sleepingTime;
 		if($this->server->difficulty == 0 && $this->entity->counter % (20 * 15) == 0){
 			if($this->entity->health < 20 && $this->entity->health > 0){
@@ -2741,11 +2755,27 @@ class Player{
 						}
 						
 					}else{
-						if($this->server->handle("player.action", $data) !== false){
-							$this->entity->inAction = true;
-							$this->entity->inActionCounter = 0;
-							$this->startAction = microtime(true);
-							$this->entity->updateMetadata();
+						$started = false;
+						if($slotItem instanceof Item){
+							if($slotItem->isFood()){
+								if(($this->gamemode & 0x01) === 0 && $this->entity->getHealth() > 0 && $this->entity->getHealth() < 20){
+									$this->startUsingItem(clone $slotItem, $slotItem->getMaxUseDuration());
+									$started = true;
+								}
+							}elseif($slotItem->getID() === BOW){
+								if(($this->gamemode & 0x01) === 1 || $this->hasItem(ARROW) !== false){
+									$this->startUsingItem(clone $slotItem, $slotItem->getMaxUseDuration());
+									$started = true;
+								}
+							}
+						}
+						if(!$started){
+							if($this->server->handle("player.action", $data) !== false){
+								$this->entity->inAction = true;
+								$this->entity->inActionCounter = 0;
+								$this->startAction = microtime(true);
+								$this->entity->updateMetadata();
+							}
 						}
 					}
 				}
@@ -2760,60 +2790,8 @@ class Player{
 				$this->craftingType = CraftingRecipes::TYPE_INVENTORY;
 				
 				switch($packet->action){
-					case 5: //Shot arrow
-						if($this->entity->inAction){
-							$arrowSlot = $this->hasItem(ARROW);
-							if($this->getSlot($this->slot)->getID() === BOW && (($this->gamemode & 0x01) == 0x1 || $arrowSlot !== false)){
-								if($this->startAction !== false){
-									$initalPower = $this->entity->inActionCounter;
-									$power = $initalPower / 20;
-									$power = ($power * $power + $power * 2) / 3;
-									if($power >= 0.1){
-										if($power > 1) $power = 1;
-										$this->server->dhandle("player.shoot", [
-											"player" => $this,
-											"power" => &$power,
-										]);
-										
-										$d = [
-											"x" => $this->entity->x,
-											"y" => $this->entity->y + 1.6,
-											"z" => $this->entity->z,
-											"yaw" => $this->entity->yaw,
-											"pitch" => $this->entity->pitch,
-											"shooter" => $this->entity->eid,
-										];
-										$e = $this->server->api->entity->add($this->level, ENTITY_OBJECT, OBJECT_ARROW, $d);
-										$e->speedX = -sin(($e->yaw / 180) * M_PI) * cos(($e->pitch / 180) * M_PI);
-										$e->speedZ = cos(($e->yaw / 180) * M_PI) * cos(($e->pitch / 180) * M_PI);
-										$e->speedY = -sin(($e->pitch / 180) * M_PI);
-										$e->shooterEID = $this->entity->eid;
-										$e->shotByEntity = true;
-										/**
-										 * Max usage: 72000ticks
-										 * initalPower = 72000 - (72000 - usedCtr)
-										 * power = initialPower / 20'
-										 * power = (power*power+power*2)/3
-										 * powerMax is 1, powerMin is 0.1
-										 * args: xvel, yvel, zvel, (power+power)*1.5, 1.0
-										 */
-										$e->critical = ($power == 1);
-										$e->shoot($e->speedX, $e->speedY, $e->speedZ, ($power+$power) * 1.5, 1.0);
-										$this->server->api->entity->spawnToAll($e);
-										if(($this->gamemode & 0x01) == 0x0) {
-											$this->getHeldItem()->hurtAndBreak(1, $this);
-											$this->removeItem(ARROW, 0, 1, send: true);
-										}
-									}
-								}
-							}else{ //inv desynced, resend
-								$this->sendInventory();
-							}
-						}
-						$this->startAction = false;
-						$this->entity->inAction = false;
-						$this->entity->inActionCounter = 0;
-						$this->entity->updateMetadata();
+					case 5: //release using item
+						$this->releaseUsingItem();
 						break;
 					case 6: //get out of the bed
 						$this->stopSleep();
@@ -2973,23 +2951,7 @@ class Player{
 				}
 				switch($packet->event){
 					case 9: //Eating
-						$slot = $this->getSlot($this->slot);
-						$foodHeal = Item::getFoodHeal($slot->getID());
-						if($this->entity->getHealth() < 20 && $foodHeal != 0){
-							$pk = new EntityEventPacket;
-							$pk->eid = $this->eid;
-							$pk->event = EntityEventPacket::ENTITY_COMPLETE_USING_ITEM;
-							$this->entityQueueDataPacket($pk);
-
-							$this->entity->heal($foodHeal, "eating");
-							--$slot->count;
-							if($slot->count <= 0){
-								$this->setSlot($this->slot, BlockAPI::getItem(AIR, 0, 0), false);
-							}
-							if($slot->getID() === MUSHROOM_STEW or $slot->getID() === BEETROOT_SOUP){
-								$this->addItem(BOWL, 0, 1, false);
-							}
-						}
+						$this->completeUsingItem();
 						break;
 				}
 				break;
@@ -3337,17 +3299,32 @@ class Player{
 				if($this->spawned === false){
 					break;
 				}
-				$this->isJumping = $packet->isJumping;
-				$this->isSneaking = $packet->isSneaking;
-				$this->entity->moveForward = $packet->moveForward;
-				$this->entity->moveStrafing = $packet->moveStrafe;
-				
+				//ServerPlayer::setPlayerInput: only riding players send this packet in vanilla 0.8.1
 				if($this->entity->riding != 0){
 					$e = $this->entity->level->entityList[$this->entity->riding] ?? false;
 					if($e === false) {
 						ConsoleAPI::warn("Player is riding on entity that doesnt exist in world! ({$this->iusername}, {$this->entity->riding})");
 						$this->entity->setRiding(null);
 						break;
+					}
+					if($packet->isSneaking){
+						//sneak input while riding dismounts without putting the player in sneak state
+						$this->entity->setRiding(null);
+						$this->isSneaking = false;
+						$this->isJumping = false;
+						if($this->entity->crouched){
+							$this->entity->crouched = false;
+							$this->entity->updateMetadata();
+						}
+						break;
+					}
+					if($packet->moveStrafe >= -1.0 && $packet->moveStrafe <= 1.0) $this->entity->moveStrafing = $packet->moveStrafe;
+					if($packet->moveForward >= -1.0 && $packet->moveForward <= 1.0) $this->entity->moveForward = $packet->moveForward;
+					$this->isJumping = $packet->isJumping;
+					$this->isSneaking = false;
+					if($this->entity->crouched){
+						$this->entity->crouched = false;
+						$this->entity->updateMetadata();
 					}
 				}
 				
@@ -3367,7 +3344,80 @@ class Player{
 		return $this->getSlot($this->slot);
 	}
 	
+	public function startSleepInBed($x, $y, $z){
+		if($this->isSleeping !== false || ($this->entity instanceof Entity && $this->entity->dead)) return 4;
+		if(abs($this->entity->x - $x) > 3.0 || abs($this->entity->y - $y) > 4.0 || abs($this->entity->z - $z) > 3.0) return 3;
+		if($this->level->isDay()) return 2;
+		$area = (new AxisAlignedBB($x, $y, $z, $x, $y, $z))->grow(8, 5, 8);
+		foreach($this->level->getEntities($this->entity, $area) as $entity){
+			if($entity instanceof Monster) return 5;
+		}
+		if($this->sleepOn(new Position($x, $y, $z, $this->level)) === false) return 4;
+		return 0;
+	}
+	
+	public function startUsingItem(Item $a2, $a3){
+		if($this->item === null || $this->item->getID() !== $a2->getID() || $this->item->getMetadata() !== $a2->getMetadata() || $this->item->count !== $a2->count){
+			$this->item = $a2;
+			$this->useItemDuration = $a3;
+			if($this->entity instanceof Entity){
+				$this->entity->inAction = true;
+				$this->entity->inActionCounter = 0;
+				$this->entity->updateMetadata();
+			}
+		}
+	}
+	
+	public function stopUsingItem(){
+		$this->item = null;
+		$this->useItemDuration = 0;
+		if($this->entity instanceof Entity && $this->entity->inAction){
+			$this->entity->inAction = false;
+			$this->entity->inActionCounter = 0;
+			$this->entity->updateMetadata();
+		}
+	}
+	
+	public function isUsingItem(){
+		return $this->item !== null;
+	}
+	
+	public function getUseItemDuration(){
+		return $this->useItemDuration;
+	}
+	
+	public function releaseUsingItem(){
+		if($this->item !== null){
+			$this->item->releaseUsing($this->level, $this, $this->useItemDuration);
+		}
+		$this->stopUsingItem();
+	}
+	
+	public function completeUsingItem(){
+		if($this->item !== null){
+			$selected = $this->getSlot($this->slot);
+			$v4 = $selected instanceof Item && $selected->getID() === $this->item->getID() && $selected->getMetadata() === $this->item->getMetadata() && $selected->count === $this->item->count;
+			$result = $this->item->useTimeDepleted($this->level, $this);
+			if($v4){
+				if($result->count <= 0){
+					$result = BlockAPI::getItem(AIR, 0, 0);
+				}
+				$this->setSlot($this->slot, $result, false);
+			}
+			$this->stopUsingItem();
+		}
+	}
+	
 	public function stopSleep(){
+		if($this->isSleeping instanceof Vector3){
+			$v17 = $this->isSleeping;
+			if($this->level->level->getBlockID($v17->x, $v17->y, $v17->z) == BED_BLOCK){
+				BedBlock::setOccupied($this->level, $v17->x, $v17->y, $v17->z, false);
+				$stand = BedBlock::findStandUpPosition($this->level, $v17->x, $v17->y, $v17->z);
+				if($stand !== null) $v17 = $stand;
+				$this->teleport(new Position($v17->x + 0.5, $v17->y + 0.1, $v17->z + 0.5, $this->level), false, false, false, false);
+			}
+		}
 		$this->isSleeping = false;
 		$this->sleepingTime = 0;
 		if($this->entity instanceof Entity){

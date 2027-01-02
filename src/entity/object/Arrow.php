@@ -82,29 +82,7 @@ class Arrow extends Entity{
 		$this->lastSpeedZ = $this->speedZ;
 		$this->needsUpdate = true;
 		$this->handleWaterMovement(); //TODO: maybe just call parent::update(); ?
-		if($this->fire > 0){
-			if(!$this->isImmuneToFire){
-				if(($this->fire % 20) == 0){
-					$this->harm(1, "burning");
-				}
-				--$this->fire;
-			}else{
-				$this->fire -= 4;
-				if($this->fire <= 0) $this->fire = 0;
-			}
-			
-			if($this->fire <= 0){
-				$this->updateMetadata();
-			}
-		}
-		
-		if($this->handleLavaMovement()){
-			if(!$this->isImmuneToFire){
-				$this->harm(4, "fire");
-				$oldOnFire = $this->fire;
-				if($oldOnFire < 20*30) $this->fire = 20*30; //30 seconds
-			}
-		}
+		$this->tickFire();
 		
 		if($this->isInVoid()){
 			$this->outOfWorld();

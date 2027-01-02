@@ -23,9 +23,28 @@ class ItemEntity extends Entity{
 		}
 		$this->hasGravity = true;
 		$this->setHealth(5, "generic", allowHarm: false);
+		$this->health = (int) ($data["Health"] ?? 5);
+		$this->age = (int) ($data["Age"] ?? 0);
 		$this->gravity = 0.04;
-		$this->delayBeforePickup = 40; //in vanilla it is 0 by default
+		$this->delayBeforePickup = 0;
 		$this->stepHeight = 0;
+	}
+	
+	public function createSaveData(){
+		$data = parent::createSaveData();
+		$data["Health"] = $this->health & 0xff;
+		$data["Age"] = $this->age;
+		return $data;
+	}
+	
+	public function harm($dmg, $cause = "generic", $force = false){
+		//ItemEntity::hurt (MCPE 0.8.1)
+		if($this->closed) return false;
+		$this->health -= (int) $dmg;
+		if($this->health <= 0){
+			$this->close();
+		}
+		return false;
 	}
 	
 	public function counterUpdate(){
@@ -215,6 +234,8 @@ class ItemEntity extends Entity{
 		if(abs($this->speedY) < self::MIN_POSSIBLE_SPEED) $this->speedY = 0;
 		
 		++$this->age;
-		//TODO despawn after age >= 6000 ?; 
+		if($this->age >= 6000){
+			$this->close();
+		}
 	}
 }

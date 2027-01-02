@@ -25,103 +25,97 @@ class LeavesBlock extends TransparentBlock{
 		return [new AxisAlignedBB($x, $y, $z, $x + 1, $y + 1, $z + 1)];
 	}
 	
-	public static function createIndex($x, $y, $z){
-		return "$x.$y.$z";
-	}
-	/**
-	 * @deprecated leaf decay was rewritten
-	 */
-	public static function findLog(Level $level, $x, $y, $z, array &$visited, $distance){ //port from newest pocketmine
-		$index = self::createIndex($x, $y, $z);
-		if(isset($visited[$index])){
-			return $visited[$index];
+	public static function markLeavesNearby(Level $level, $x, $y, $z){
+		for($xx = -1; $xx <= 1; ++$xx){
+			for($yy = -1; $yy <= 1; ++$yy){
+				for($zz = -1; $zz <= 1; ++$zz){
+					if($xx === 0 && $yy === 0 && $zz === 0) continue;
+					$lx = $x + $xx;
+					$ly = $y + $yy;
+					$lz = $z + $zz;
+					if($level->level->getBlockID($lx, $ly, $lz) === LEAVES){
+						$meta = $level->level->getBlockDamage($lx, $ly, $lz);
+						if(($meta & 4) === 0){
+							$level->fastSetBlockUpdateMeta($lx, $ly, $lz, $meta | 4, false);
+						}
+					}
+				}
+			}
 		}
-		
-
-		$block = $level->level->getBlockID($x, $y, $z);
-		if($block === WOOD){ //type doesn't matter
-			return ($visited[$index] = true);
-		}
-
-		if($block === LEAVES && $distance <= 4){
-			if(self::findLog($level, $x - 1, $y, $z, $visited, $distance + 1)) return ($visited[$index] = true);
-			if(self::findLog($level, $x + 1, $y, $z, $visited, $distance + 1)) return ($visited[$index] = true);
-			if(self::findLog($level, $x, $y, $z - 1, $visited, $distance + 1)) return ($visited[$index] = true);
-			if(self::findLog($level, $x, $y, $z + 1, $visited, $distance + 1)) return ($visited[$index] = true);
-		}
-		
-		return ($visited[$index] = false);
 	}
 	
-	private static $treeBlocksNearby = null;
+	public function onBreak(Item $item, Player $player){
+		self::markLeavesNearby($this->level, $this->x, $this->y, $this->z);
+		return parent::onBreak($item, $player);
+	}
+	
 	public static function onRandomTick(Level $level, $x, $y, $z){
-		$b = $level->level->getBlock($x, $y, $z);
-		$id = $b[0];
-		$meta = $b[1];
-		//TODO MCPE uses 0x04 for detecting updates
-		if(($meta & 0b1100) == 0b1000){
-			if(self::$treeBlocksNearby == null) self::$treeBlocksNearby = array_fill(0, 32*32*32, 0);
-			for ($xx = - 4; $xx <= 4; $xx ++) {
-				for ($yy = - 4; $yy <= 4; $yy ++) {
-					for ($zz = - 4; $zz <= 4; $zz ++) {
-						$k3 = $level->level->getBlockID($x + $xx, $y + $yy, $z + $zz);
-						if ($k3 == TRUNK) {
-							self::$treeBlocksNearby[($xx + 16) * 1024 + ($yy + 16) * 32 + ($zz + 16)] = 0;
-						} else if ($k3 == LEAVES) {
-							self::$treeBlocksNearby[($xx + 16) * 1024 + ($yy + 16) * 32 + ($zz + 16)] = - 2;
-						} else {
-							self::$treeBlocksNearby[($xx + 16) * 1024 + ($yy + 16) * 32 + ($zz + 16)] = - 1;
+		//Ported from LeafTile::tick (MCPE 0.8.1)
+		$data = $level->level->getBlockDamage($x, $y, $z);
+		if(($data & 0xC) == 4){
+			$yzo = 32 * 32;
+			$co = 32 / 2;
+			$treeBlocksNearby = array_fill(0, 32 * 32 * 32, 0);
+			for($xx = -4; $xx <= 4; ++$xx){
+				for($yy = -4; $yy <= 4; ++$yy){
+					for($zz = -4; $zz <= 4; ++$zz){
+						$tile = $level->level->getBlockID($x + $xx, $y + $yy, $z + $zz);
+						$idx = (($xx + $co) * $yzo) + (($yy + $co) * 32) + $zz + $co;
+						if($tile === TRUNK){
+							$treeBlocksNearby[$idx] = 0;
+						}elseif($tile === LEAVES){
+							$treeBlocksNearby[$idx] = -2;
+						}else{
+							$treeBlocksNearby[$idx] = -1;
 						}
 					}
 				}
 			}
-
-			for ($i2 = 1; $i2 <= 4; $i2 ++) {
-				for ($l2 = - 4; $l2 <= 4; $l2 ++) {
-					for ($j3 = - 4; $j3 <= 4; $j3 ++) {
-						for ($l3 = - 4; $l3 <= 4; $l3 ++) {
-							if (self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16) * 32 + ($l3 + 16)] != $i2 - 1) continue;
-							if (self::$treeBlocksNearby[(($l2 + 16) - 1) * 1024 + ($j3 + 16) * 32 + ($l3 + 16)] == - 2) {
-								self::$treeBlocksNearby[(($l2 + 16) - 1) * 1024 + ($j3 + 16) * 32 + ($l3 + 16)] = $i2;
+			for($type = 1; $type <= 4; ++$type){
+				for($xx = -4; $xx <= 4; ++$xx){
+					for($yy = -4; $yy <= 4; ++$yy){
+						for($zz = -4; $zz <= 4; ++$zz){
+							$idx = (($xx + $co) * $yzo) + (($yy + $co) * 32) + $zz + $co;
+							if($treeBlocksNearby[$idx] != $type - 1) continue;
+							if($treeBlocksNearby[((($xx + $co) - 1) * $yzo) + (($yy + $co) * 32) + $zz + $co] == -2){
+								$treeBlocksNearby[((($xx + $co) - 1) * $yzo) + (($yy + $co) * 32) + $zz + $co] = $type;
 							}
-							if (self::$treeBlocksNearby[($l2 + 16 + 1) * 1024 + ($j3 + 16) * 32 + ($l3 + 16)] == - 2) {
-								self::$treeBlocksNearby[($l2 + 16 + 1) * 1024 + ($j3 + 16) * 32 + ($l3 + 16)] = $i2;
+							if($treeBlocksNearby[((($xx + $co) + 1) * $yzo) + (($yy + $co) * 32) + $zz + $co] == -2){
+								$treeBlocksNearby[((($xx + $co) + 1) * $yzo) + (($yy + $co) * 32) + $zz + $co] = $type;
 							}
-							if (self::$treeBlocksNearby[($l2 + 16) * 1024 + (($j3 + 16) - 1) * 32 + ($l3 + 16)] == - 2) {
-								self::$treeBlocksNearby[($l2 + 16) * 1024 + (($j3 + 16) - 1) * 32 + ($l3 + 16)] = $i2;
+							if($treeBlocksNearby[(($xx + $co) * $yzo) + ((($yy + $co) - 1) * 32) + $zz + $co] == -2){
+								$treeBlocksNearby[(($xx + $co) * $yzo) + ((($yy + $co) - 1) * 32) + $zz + $co] = $type;
 							}
-							if (self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16 + 1) * 32 + ($l3 + 16)] == - 2) {
-								self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16 + 1) * 32 + ($l3 + 16)] = $i2;
+							if($treeBlocksNearby[(($xx + $co) * $yzo) + ((($yy + $co) + 1) * 32) + $zz + $co] == -2){
+								$treeBlocksNearby[(($xx + $co) * $yzo) + ((($yy + $co) + 1) * 32) + $zz + $co] = $type;
 							}
-							if (self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16) * 32 + (($l3 + 16) - 1)] == - 2) {
-								self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16) * 32 + (($l3 + 16) - 1)] = $i2;
+							if($treeBlocksNearby[(($xx + $co) * $yzo) + (($yy + $co) * 32) + ($zz + $co) - 1] == -2){
+								$treeBlocksNearby[(($xx + $co) * $yzo) + (($yy + $co) * 32) + ($zz + $co) - 1] = $type;
 							}
-							if (self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16) * 32 + ($l3 + 16 + 1)] == - 2) {
-								self::$treeBlocksNearby[($l2 + 16) * 1024 + ($j3 + 16) * 32 + ($l3 + 16 + 1)] = $i2;
+							if($treeBlocksNearby[(($xx + $co) * $yzo) + (($yy + $co) * 32) + ($zz + $co) + 1] == -2){
+								$treeBlocksNearby[(($xx + $co) * $yzo) + (($yy + $co) * 32) + ($zz + $co) + 1] = $type;
 							}
 						}
 					}
 				}
 			}
-			$j2 = self::$treeBlocksNearby[(32/2) * (32*32) + (32/2) * 32 + (32/2)];
-			if($j2 >= 0)
-			{
-				$level->level->setBlockDamage($x, $y, $z, $meta & 0xf7);
-			} else
-			{
-				if(mt_rand(1,20) === 1){ //Saplings
-					ServerAPI::request()->api->entity->drop(new Position($x, $y, $z, $level), BlockAPI::getItem(SAPLING, $meta & 0x03, 1));
+			if($treeBlocksNearby[($co * $yzo) + ($co * 32) + $co] < 0){
+				if($level->random->nextInt(20) == 0){
+					ServerAPI::request()->api->entity->drop(new Position($x + 0.5, $y, $z + 0.5, $level), BlockAPI::getItem(SAPLING, $data & 3, 1));
 				}
-				if(($meta & 0x03) === LeavesBlock::OAK and mt_rand(1,200) === 1){ //Apples
-					ServerAPI::request()->api->entity->drop(new Position($x, $y, $z, $level), BlockAPI::getItem(APPLE, 0, 1));
+				if(($data & 3) == 0 && $level->random->nextInt(200) == 0){
+					ServerAPI::request()->api->entity->drop(new Position($x + 0.5, $y, $z + 0.5, $level), BlockAPI::getItem(APPLE, 0, 1));
 				}
 				$level->fastSetBlockUpdate($x, $y, $z, 0, 0, true, false);
+				self::markLeavesNearby($level, $x, $y, $z);
+			}else{
+				$level->fastSetBlockUpdateMeta($x, $y, $z, $data & 0xFB, false);
 			}
 		}
 	}
 	
 	public function place(Item $item, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){
-		//TODO MCPE uses 0x08 for detecting was it placed by player or not
+		//MCPE uses 0x04 to mark leaves that should be checked for decay
 		if($player instanceof Player && $player != PlayerNull::$INSTANCE) $this->meta |= 0x04;
 		$this->level->setBlock($this, $this, true, false, true);
 	}
@@ -134,7 +128,7 @@ class LeavesBlock extends TransparentBlock{
 			if(mt_rand(1,20) === 1){ //Saplings
 				$drops[] = array(SAPLING, $this->meta & 0x03, 1);
 			}
-			if(($this->meta & 0x03) === LeavesBlock::OAK and mt_rand(1,100) === 1){ //Apples
+			if(($this->meta & 0x03) === LeavesBlock::OAK and mt_rand(1,200) === 1){ //Apples
 				$drops[] = array(APPLE, 0, 1);
 			}
 		}

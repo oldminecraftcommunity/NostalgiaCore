@@ -5,8 +5,12 @@ class PrimedTNT extends Entity{
 	const CLASS_TYPE = ENTITY_OBJECT;
 	public function __construct(Level $level, $eid, $class, $type = 0, $data = []){
 		parent::__construct($level, $eid, $class, $type, $data);
+		$this->field_FC = true;
 		if(!isset($this->data["fuse"])){
 			$this->data["fuse"] = 0;
+		}
+		if(!isset($this->data["power"])){
+			$this->data["power"] = 3.1;
 		}
 		$this->hasGravity = true;
 		$this->gravity = 0.04;
@@ -52,9 +56,7 @@ class PrimedTNT extends Entity{
 			$this->speedY *= -0.5;
 		}
 		
-		$tickDiff = ($now - $this->lastUpdate) / 0.05;
-		
-		$this->data["fuse"] -= $tickDiff;
+		--$this->data["fuse"];
 		$this->updateMetadata();
 		if($this->data["fuse"] <= 0){
 			$this->close();

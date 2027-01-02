@@ -74,6 +74,8 @@ class LevelAPI{
 					"meta" => $entity["Item"]["Damage"],
 					"stack" => $entity["Item"]["Count"],
 					"itemID" => $entity["Item"]["id"],
+					"Health" => $entity["Health"] ?? 5,
+					"Age" => $entity["Age"] ?? 0,
 					"x" => $entity["Pos"][0],
 					"y" => $entity["Pos"][1],
 					"z" => $entity["Pos"][2],
@@ -102,10 +104,10 @@ class LevelAPI{
 			$t = $this->server->api->tile->add($this->levels[$name], $tile["id"], $tile["x"], $tile["y"], $tile["z"], $tile);
 		}
 
-		$timeu = microtime(true);
 		foreach($blockUpdates->getAll() as $bupdate){
-			if($bupdate["type"] !== BLOCK_UPDATE_RANDOM) $this->server->api->block->scheduleBlockUpdate(new Position((int) $bupdate["x"], (int) $bupdate["y"], (int) $bupdate["z"], $this->levels[$name]), (float) $bupdate["delay"], (int) $bupdate["type"]);
+			if($bupdate["type"] !== BLOCK_UPDATE_RANDOM) $this->server->api->block->scheduleBlockUpdateXYZ($this->levels[$name], (int) $bupdate["x"], (int) $bupdate["y"], (int) $bupdate["z"], (int) $bupdate["type"], (float) $bupdate["delay"]);
 		}
+		$blockUpdates->setAll([]);
 		
 		return true;
 	}

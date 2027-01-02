@@ -11,10 +11,12 @@ class RailBlock extends RailBaseBlock{
 		$this->material = Material::$decoration;
 	}
 	
-	public function updateState(){
-		$logic = (new RailLogic($this));
-		if($logic->countPotentialConnections() == 3){
-			$logic->place(false, false);
+	public static function updateState(Level $level, $x, $y, $z, $a6, $a7, $a8){
+		if($a8 > 0 && StaticBlock::getBlock($a8)::isSignalSource()){
+			$v15 = (new RailLogic($level, $x, $y, $z))->countPotentialConnections();
+			if($v15 == 3){
+				static::updateDir($level, $x, $y, $z, false);
+			}
 		}
 	}
 	

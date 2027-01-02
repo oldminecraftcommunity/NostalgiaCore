@@ -56,6 +56,25 @@ abstract class Creature extends Living{
 	public function getArmorValue(){
 		return 0;
 	}
+	
+	public function canSpawn(){
+		if(!$this->level->isUnobstructed($this->boundingBox)){
+			return false;
+		}
+		$cubes = $this->level->getCubes($this, $this->boundingBox);
+		return count($cubes) == 0 && !$this->level->containsAnyLiquid($this->boundingBox);
+	}
+	
+	public function getMaxSpawnClusterSize(){
+		return 4;
+	}
+	
+	public function finalizeMobSpawn(){
+	}
+	
+	public function removeWhenFarAway(){
+		return true;
+	}
 	public function spawn(Player $player){
 		if($player->eid === $this->eid or $this->closed !== false or ($player->level !== $this->level and $this->class !== ENTITY_PLAYER)){
 			return false;

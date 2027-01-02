@@ -48,17 +48,32 @@ class TaskRangedAttack extends \TaskBase
 		
 		$ai->mobController->setLookPosition($ai->entity->target->x, $ai->entity->target->y + 0.12, $ai->entity->target->z, 10, $ai->entity->getVerticalFaceSpeed());
 		
-		if($this->attackCounter <= 0 && $this->seenTicks > 0){
+		if($this->attackCounter <= 0 && $this->seenTicks > 0 && $dist < 100){
 			$this->rangedAttack($ai->entity, $ai->entity->target);
 			$this->attackCounter = 60;
 		}
 	}
 	
 	public function rangedAttack($selfEntity, $target){
+		//Ported from Skeleton::checkHurtTarget / Arrow::Arrow(Level*, Mob*, float) (MCPE 0.8.1)
+		$v10 = deg2rad($selfEntity->yaw);
+		$v11 = cos($v10);
+		$v15 = sin($v10);
+		$posX = $selfEntity->x - $v11 * 0.16;
+		$posY = $selfEntity->y + $selfEntity->getEyeHeight() - 0.1;
+		$posZ = $selfEntity->z - $v15 * 0.16;
+		$xd = $target->x - $selfEntity->x;
+		$zd = $target->z - $selfEntity->z;
+		$targetHead = $target->isPlayer() ? 0.12 : $target->getEyeHeight(); //Player::getHeadHeight() = 0.12, Mob::getHeadHeight() = entityHeight * 0.85
+		$v9 = (($target->y + $targetHead) - 0.7) - $posY;
+		$v10dist = sqrt(($xd * $xd) + ($zd * $zd));
+		if($v10dist < 0.0000001){
+			return;
+		}
 		$d = [
-			"x" => $selfEntity->x,
-			"y" => $selfEntity->y + 1.6,
-			"z" => $selfEntity->z,
+			"x" => $posX,
+			"y" => $posY,
+			"z" => $posZ,
 			"yaw" => $selfEntity->yaw,
 			"pitch" => $selfEntity->pitch
 		];
@@ -68,27 +83,10 @@ class TaskRangedAttack extends \TaskBase
 		$arrow = $this->server->api->entity->add($selfEntity->level, ENTITY_OBJECT, OBJECT_ARROW, $d);
 		$arrow->shotByEntity = true;
 		$arrow->shooterEID = $selfEntity->eid;
-		$posY = ($selfEntity->y + $selfEntity->getEyeHeight() - 0.1);
-		$diffX = $target->x - $selfEntity->x;
-		$diffY = ($target->boundingBox->minY + ($target->height / 3)) - $posY;
-		$diffZ = $target->z - $selfEntity->z;
-		$v12 = sqrt($diffX * $diffX + $diffZ * $diffZ);
-		if($v12 >= 0.0000001){
-			$yaw = ((atan2($diffZ, $diffX) * 180) / M_PI) - 90;
-			$pitch = -((atan2($diffY, $v12) * 180) / M_PI);
-			$v16 = $diffX / $v12;
-			$v18 = $diffZ / $v12;
-			$arrow->x = $selfEntity->x + $v16;
-			$arrow->y = $posY;
-			$arrow->z = $selfEntity->z + $v18;
-			$arrow->yaw = $yaw;
-			$arrow->pitch = $pitch;
-			$v20 = $v12 * 0.2;
-			$arrow->shoot($diffX, $diffY + $v20, $diffZ, 1.6, 12);
-			$this->server->api->entity->spawnToAll($arrow);
-		}
+		$arrow->shoot($xd, $v9 + $v10dist * 0.2, $zd, 1.6, 32.0);
+		$this->server->api->entity->spawnToAll($arrow);
+		$selfEntity->yaw = rad2deg(atan2($zd, $xd)) - 90.0;
 	}
-	
 	
 	public function isTargetValid(EntityAI $ai){
 		$e = $ai->entity;
@@ -114,10 +112,10 @@ class TaskRangedAttack extends \TaskBase
 			}
 		}
 
-		$closestTarget = $e->closestPlayerToAttackDist <= $this->rangeSquared ? $e->level->entityList[$e->closestPlayerToAttackEID] : null;
+		$closestTarget = $e->findAttackTarget();
 		
 		if($closestTarget != null){
-			$e->target = $closestTarget; //TODO dont save entity object ?
+			$e->target = $closestTarget;
 			return true;
 		}
 		return false;

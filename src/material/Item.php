@@ -335,11 +335,35 @@ class Item{
 		return false;
 	}
 	
+	public function isFood(){
+		return self::getFoodHeal($this->getID()) != 0;
+	}
+	
+	public function getMaxUseDuration(){
+		if($this->isFood()) return 32;
+		if($this->getID() === BOW) return 72000;
+		return 0;
+	}
+	
+	public function useTimeDepleted(Level $level, Player $player){
+		if($this->isFood()){
+			if($player->entity instanceof Entity) $player->entity->heal(self::getFoodHeal($this->getID()), "eating");
+			if($this->getID() === MUSHROOM_STEW || $this->getID() === BEETROOT_SOUP){
+				return BlockAPI::getItem(BOWL, 0, 1);
+			}
+			--$this->count;
+		}
+		return $this;
+	}
+	
+	public function releaseUsing(Level $level, Player $player, $a5){
+	}
+	
 	public static function getFoodHeal($id){
 		return match($id){
 			APPLE => 4,
-			MUSHROOM_STEW => 10,
-			BEETROOT_SOUP => 10,
+			MUSHROOM_STEW => 8,
+			BEETROOT_SOUP => 8,
 			BREAD => 5,
 			RAW_PORKCHOP => 3,
 			COOKED_PORKCHOP => 8,
