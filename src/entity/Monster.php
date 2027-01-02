@@ -38,10 +38,6 @@ class Monster extends PathfinderMob{
 		return $ret;
 	}
 
-	public function getCreatureBaseType(){
-		return 1;
-	}
-
 	/**
 	 * vanilla Monster::aiStep - updateAttackAnim + bright areas raise noActionTime faster
 	 */
@@ -66,11 +62,11 @@ class Monster extends PathfinderMob{
 		$z = (int) floor($this->z);
 
 		$b = $this->level->getSkyBrightness($x, $y, $z);
-		if($b > ($this->random->nextInt() & 0x1F)){
+		if($b > $this->random->nextInt(32)){
 			return false;
 		}
 		$rb = $this->level->getRawBrightness($x, $y, $z);
-		return $rb <= ($this->random->nextInt() & 7);
+		return $rb <= $this->random->nextInt(8);
 	}
 
 	public function canSpawn(){

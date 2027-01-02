@@ -83,11 +83,11 @@ class MobSpawner{
 	/**
 	 * Vanilla MobSpawner::getRandomPosWithin
 	 */
-	public static function getRandomPosWithin(Level $a2, $startChunkX, $startChunkZ){
+	public static function getRandomPosWithin(Level $level, $startChunkX, $startChunkZ){
 		return [
-			$startChunkX + ($a2->random->genRandInt() & 0xf),
-			($a2->random->genRandInt() & 0x7f),
-			$startChunkZ + ($a2->random->genRandInt() & 0xf)
+			$startChunkX + $level->random->nextInt(16),
+			$level->random->nextInt(128),
+			$startChunkZ + $level->random->nextInt(16)
 		];
 	}
 	
@@ -116,15 +116,14 @@ class MobSpawner{
 	/**
 	 * Vanilla MobSpawner::makeBabyMob
 	 */
-	public static function makeBabyMob($a1, $chance){
+	public static function makeBabyMob($mob, $chance){
+		if(!($mob instanceof Animal)) return;
 		static $randomInstance2 = null;
 		if($randomInstance2 === null){
 			$randomInstance2 = new MTRandom(0x5DEEA8F);
 		}
-		if($a1->getCreatureBaseType() == 2){
-			if(($randomInstance2->genRandInt() * 2.3283064365386963e-10) < $chance){
-				$a1->setAge(-24000);
-			}
+		if($randomInstance2->nextFloat() < $chance){
+			$mob->setAge(-24000);
 		}
 	}
 	
@@ -146,7 +145,7 @@ class MobSpawner{
 					$totalrarity += $msd->rarity;
 				}
 				
-				$v30 = $a2->random->genRandInt() % $totalrarity;
+				$v30 = $a2->random->nextInt($totalrarity);
 				$data = null;
 				foreach($v61 as $i){
 					$v30 -= $i->rarity;
@@ -160,11 +159,11 @@ class MobSpawner{
 				}
 				$min = $data->min;
 				$v33 = $data->max + 1 - $min;
-				$v60 = $min + ($a8->genRandInt() % $v33);
-				$v58 = $a4 + ($a8->genRandInt() % $a6);
+				$v60 = $min + $a8->nextInt($v33);
+				$v58 = $a4 + $a8->nextInt($a6);
 				$v34 = 0;
 				$v35 = $v58;
-				$v59 = ($a8->genRandInt() % $a7) + $a5;
+				$v59 = $a8->nextInt($a7) + $a5;
 				$v50 = $v59;
 				while(true){
 					$v55 = $v34;
@@ -187,16 +186,13 @@ class MobSpawner{
 								$v43 = true;
 								self::finalizeMobSettings($mob, $a2, $v35 + 0.5, $top, $v50 + 0.5);
 							}
-							$v35 += ($a8->genRandInt() % 5) - ($a8->genRandInt() % 5);
-							$v50 += ($a8->genRandInt() % 5) - ($a8->genRandInt() % 5);
+							$v35 += $a8->nextInt(5) - $a8->nextInt(5);
+							$v50 += $a8->nextInt(5) - $a8->nextInt(5);
 							$v44 = $a4 + $a6;
 							$v45 = $a5 + $a6;
 							while($v35 < $a4 || $v35 >= $v44 || $v50 < $a5 || $v50 >= $v45){
-								$v46 = $v58 + ($a8->genRandInt() % 5);
-								$v35 = $v46 - ($a8->genRandInt() % 5);
-								$v47 = $v59 + ($a8->genRandInt() % 5);
-								$v48 = $a8->genRandInt() % 5;
-								$v50 = $v47 - $v48;
+								$v35 = $v58 + $a8->nextInt(5) - $a8->nextInt(5);
+								$v50 = $v59 + $a8->nextInt(5) - $a8->nextInt(5);
 							}
 							if($v43){
 								$v34 = $v55 + 1;
@@ -266,23 +262,12 @@ class MobSpawner{
 		}
 		$chunkKeys = array_keys(self::$chunksToPoll);
 		$chunkCount = count($chunkKeys);
-		$v17 = 0;
 		$spawned = 0;
-		while(true){
-			if($v17 >= 3){
-				return $spawned;
-			}
-			$v18 = MobCategory::$values[$v17];
-			if($v18->field_10){
-				if(!$animals){
-					++$v17;
-					continue;
-				}
-			}elseif(!$hostiles){
-				++$v17;
+		foreach(MobCategory::$values as $category){
+			if($category->friendly ? !$animals : !$hostiles){
 				continue;
 			}
-			if($level->countInstanceOfBaseType($v18->id) <= $v18->maxCountInChunkMaybe){
+			if($category->mobClass === null || $level->countMobs($category->mobClass) <= $category->maxCountInChunkMaybe){
 				$chunkIndex = 0;
 				$needNewBase = true;
 				while(true){
@@ -297,7 +282,7 @@ class MobSpawner{
 						$x = $v49[0];
 						$y = $v49[1];
 						$z = $v49[2];
-						if(!$level->isSolidBlockingTile($x, $y, $z) && $v18->material === $level->getMaterial($x, $y, $z)){
+						if(!$level->isSolidBlockingTile($x, $y, $z) && $category->material === $level->getMaterial($x, $y, $z)){
 							$foundBase = true;
 							break;
 						}
@@ -320,11 +305,12 @@ class MobSpawner{
 						$nextChunk = false;
 						$restart28 = false;
 						while(true){
-							$v34 += ($level->random->genRandInt() % 6) - ($level->random->genRandInt() % 6);
-							$level->random->genRandInt();
-							$level->random->genRandInt();
-							$zz += ($level->random->genRandInt() % 6) - ($level->random->genRandInt() % 6);
-							if(self::isSpawnPositionOk($v18, $level, $v34, $y, $zz)){
+							$v34 += $level->random->nextInt(6) - $level->random->nextInt(6);
+							// Vanilla still draws twice for the zero vertical offset.
+							$level->random->nextInt();
+							$level->random->nextInt();
+							$zz += $level->random->nextInt(6) - $level->random->nextInt(6);
+							if(self::isSpawnPositionOk($category, $level, $v34, $y, $zz)){
 								$v22 = $v34 + 0.5;
 								$v23 = $zz + 0.5;
 								$v24 = (float) $y;
@@ -334,11 +320,11 @@ class MobSpawner{
 									$dz = $v23 - $v48->z;
 									if(($dx * $dx + $dy * $dy + $dz * $dz) >= 576.0){
 										if($rarity < 0){
-											$a1 = $level->getRandomMobSpawnAt($v18, $v34, $y, $zz);
+											$a1 = $level->getRandomMobSpawnAt($category, $v34, $y, $zz);
 											$rarity = $a1->rarity;
 											$a2a = $a1->mobtype;
-											$limit = (int) ((((float) $rarity * 1.5) * $v18->maxCountInChunkMaybe) / Biome::$defaultTotalEnemyWeight);
-											if($a1->rarity < 0 || ($v18 === MobCategory::$monster && $level->countInstanceOfType($a1->mobtype) >= $limit)){
+											$limit = (int) ((((float) $rarity * 1.5) * $category->maxCountInChunkMaybe) / Biome::$defaultTotalEnemyWeight);
+											if($a1->rarity < 0 || ($category === MobCategory::$monster && $level->countMobs(Monster::class, $a1->mobtype) >= $limit)){
 												if(!(--$v44)){
 													$nextChunk = true;
 													break;
@@ -348,7 +334,7 @@ class MobSpawner{
 											}
 											$min = $a1->min;
 											$v33 = $a1->max + 1 - $a1->min;
-											$v40 = $min + ($level->random->genRandInt() % $v33);
+											$v40 = $min + $level->random->nextInt($v33);
 										}
 										$mob = MobFactory::getStaticTestMob($a2a, $level);
 										if($mob){
@@ -401,7 +387,7 @@ class MobSpawner{
 					continue;
 				}
 			}
-			++$v17;
 		}
+		return $spawned;
 	}
 }

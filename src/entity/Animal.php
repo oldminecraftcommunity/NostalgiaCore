@@ -171,10 +171,6 @@ abstract class Animal extends PathfinderMob implements Ageable, Breedable{
 		return parent::getDrops();
 	}
 	
-	public function getCreatureBaseType(){
-		return 2;
-	}
-	
 	public function canSpawn(){
 		$x = (int) floor($this->x);
 		$y = (int) floor($this->y);

@@ -3348,8 +3348,10 @@ class Player{
 		if($this->isSleeping !== false || ($this->entity instanceof Entity && $this->entity->dead)) return 4;
 		if(abs($this->entity->x - $x) > 3.0 || abs($this->entity->y - $y) > 4.0 || abs($this->entity->z - $z) > 3.0) return 3;
 		if($this->level->isDay()) return 2;
-		$v20 = $this->level->getEntitiesOfClass(1, (new AxisAlignedBB($x, $y, $z, $x, $y, $z))->grow(8, 5, 8));
-		if(count($v20) > 0) return 5;
+		$area = (new AxisAlignedBB($x, $y, $z, $x, $y, $z))->grow(8, 5, 8);
+		foreach($this->level->getEntities($this->entity, $area) as $entity){
+			if($entity instanceof Monster) return 5;
+		}
 		if($this->sleepOn(new Position($x, $y, $z, $this->level)) === false) return 4;
 		return 0;
 	}

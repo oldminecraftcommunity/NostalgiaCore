@@ -98,15 +98,15 @@ class Biome
 	public function __construct($name){
 		$this->name = $name;
 		
-		$this->creatureVec[] = new MobSpawnerData(12, 13, 2, 3);
-		$this->creatureVec[] = new MobSpawnerData(10, 12, 1, 3);
-		$this->creatureVec[] = new MobSpawnerData(10, 10, 2, 4);
-		$this->creatureVec[] = new MobSpawnerData(8, 11, 2, 3);
+		$this->creatureVec[] = new MobSpawnerData(12, MOB_SHEEP, 2, 3);
+		$this->creatureVec[] = new MobSpawnerData(10, MOB_PIG, 1, 3);
+		$this->creatureVec[] = new MobSpawnerData(10, MOB_CHICKEN, 2, 4);
+		$this->creatureVec[] = new MobSpawnerData(8, MOB_COW, 2, 3);
 		
-		$this->monsterVec[] = new MobSpawnerData(8, 35, 2, 3);
-		$this->monsterVec[] = new MobSpawnerData(12, 32, 2, 4);
-		$this->monsterVec[] = new MobSpawnerData(6, 34, 1, 3);
-		$this->monsterVec[] = new MobSpawnerData(4, 33, 1, 1);
+		$this->monsterVec[] = new MobSpawnerData(8, MOB_SPIDER, 2, 3);
+		$this->monsterVec[] = new MobSpawnerData(12, MOB_ZOMBIE, 2, 4);
+		$this->monsterVec[] = new MobSpawnerData(6, MOB_SKELETON, 1, 3);
+		$this->monsterVec[] = new MobSpawnerData(4, MOB_CREEPER, 1, 1);
 		
 		Biome::$defaultTotalEnemyWeight = 0;
 		foreach($this->monsterVec as $v){

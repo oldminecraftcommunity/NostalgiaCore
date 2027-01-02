@@ -8,8 +8,8 @@ class SpawnEggItem extends Item{
 	}
 	
 	public function onActivate(Level $level, Player $player, Block $block, Block $target, $face, $fx, $fy, $fz){
-		$mobb = MobFactory::getStaticTestMob($this->meta, $level);
-		if(!$mobb || $mobb->getCreatureBaseType() != 2){
+		$class = MobFactory::getMobClass($this->meta);
+		if($class === null || !is_a($class, Animal::class, true)){
 			return true;
 		}
 		$mob = MobFactory::CreateMob($this->meta, $level);

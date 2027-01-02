@@ -338,27 +338,14 @@ class Level{
 		return true;
 	}
 	
-	public function countInstanceOfBaseType($a2){
-		if($a2 < 1 || $a2 > 3){
-			return -1;
-		}
-		$v5 = 0;
+	public function countMobs(string $mobClass, $type = null){
+		$count = 0;
 		foreach($this->entityList as $e){
-			if($e instanceof Entity && $e->getCreatureBaseType() == $a2){
-				++$v5;
+			if($e instanceof $mobClass && ($type === null || $e->type === $type)){
+				++$count;
 			}
 		}
-		return $v5;
-	}
-	
-	public function countInstanceOfType($a2){
-		$v5 = 0;
-		foreach($this->entityList as $e){
-			if($e instanceof Entity && $e->getEntityTypeId() == $a2){
-				++$v5;
-			}
-		}
-		return $v5;
+		return $count;
 	}
 	
 	public function getNearestPlayer($x, $y, $z, $a5){
@@ -518,60 +505,6 @@ class Level{
 						&& $bb->maxY > $e->boundingBox->minY && $bb->minY < $e->boundingBox->maxY
 						&& $bb->maxZ > $e->boundingBox->minZ && $bb->minZ < $e->boundingBox->maxZ){
 						$ents[$entid] = $e;
-					}
-				}
-			}
-		}
-		return $ents;
-	}
-	
-	public function getEntitiesOfClass($a2, AxisAlignedBB $bb){
-		$ents = [];
-		$minChunkX = (int) floor(($bb->minX - 2) * 0.0625);
-		$maxChunkX = (int) floor(($bb->maxX + 2) * 0.0625);
-		$minChunkZ = (int) floor(($bb->minZ - 2) * 0.0625);
-		$maxChunkZ = (int) floor(($bb->maxZ + 2) * 0.0625);
-		$minChunkY = (int) floor(($bb->minY - 2) / 16);
-		$maxChunkY = (int) floor(($bb->maxY + 2) / 16);
-		if($minChunkY < 0) $minChunkY = 0; elseif($minChunkY > 7) $minChunkY = 7;
-		if($maxChunkY < 0) $maxChunkY = 0; elseif($maxChunkY > 7) $maxChunkY = 7;
-		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
-			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
-				$ind = "$chunkX $chunkZ";
-				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
-					$e = $this->entityList[$entid] ?? null;
-					if($e instanceof Entity && $e->getCreatureBaseType() == $a2){
-						$cy = (int) floor($e->y / 16);
-						if($cy >= $minChunkY && $cy <= $maxChunkY){
-							$ents[$entid] = $e;
-						}
-					}
-				}
-			}
-		}
-		return $ents;
-	}
-	
-	public function getEntitiesOfType($type, AxisAlignedBB $bb){
-		$ents = [];
-		$minChunkX = (int) floor(($bb->minX - 2) * 0.0625);
-		$maxChunkX = (int) floor(($bb->maxX + 2) * 0.0625);
-		$minChunkZ = (int) floor(($bb->minZ - 2) * 0.0625);
-		$maxChunkZ = (int) floor(($bb->maxZ + 2) * 0.0625);
-		$minChunkY = (int) floor(($bb->minY - 2) * 0.0625);
-		$maxChunkY = (int) floor(($bb->maxY + 2) * 0.0625);
-		if($minChunkY < 0) $minChunkY = 0; elseif($minChunkY > 7) $minChunkY = 7;
-		if($maxChunkY < 0) $maxChunkY = 0; elseif($maxChunkY > 7) $maxChunkY = 7;
-		for($chunkX = $minChunkX; $chunkX <= $maxChunkX; ++$chunkX){
-			for($chunkZ = $minChunkZ; $chunkZ <= $maxChunkZ; ++$chunkZ){
-				$ind = "$chunkX $chunkZ";
-				foreach($this->entityListPositioned[$ind] ?? [] as $entid){
-					$e = $this->entityList[$entid] ?? null;
-					if($e instanceof Entity && $e->getEntityTypeId() == $type){
-						$cy = (int) floor($e->y / 16);
-						if($cy >= $minChunkY && $cy <= $maxChunkY){
-							$ents[$entid] = $e;
-						}
 					}
 				}
 			}

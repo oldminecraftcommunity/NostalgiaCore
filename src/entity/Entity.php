@@ -257,14 +257,6 @@ class Entity extends Position
 		return $this->isPlayer() && $this->player->isSleeping !== false;
 	}
 	
-	public function getEntityTypeId(){
-		return $this->type;
-	}
-	
-	public function getCreatureBaseType(){
-		return 0;
-	}
-	
 	public function moveTo($x, $y, $z, $yaw, $pitch){
 		$y2 = $y + $this->getRidingHeight();
 		$this->x = $x;

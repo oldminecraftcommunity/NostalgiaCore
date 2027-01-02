@@ -47,26 +47,18 @@ class TaskFollowParent extends TaskBase
 	{
 		$e = $ai->entity;
 		if(!$e->isBaby()) return false;
-		$v2 = null;
-		$v4 = PHP_FLOAT_MAX;
-		$bb = $e->boundingBox;
-		$aabb = new AxisAlignedBB($bb->minX - 8.0, $bb->minY - 4.0, $bb->minZ - 8.0, $bb->maxX + 8.0, $bb->maxY + 4.0, $bb->maxZ + 8.0);
-		foreach($e->level->getEntitiesOfType($e->getEntityTypeId(), $aabb) as $v16){
-			if($v16 instanceof Animal && $v16->getAge() >= 0){
-				$v17 = $e->distanceSquared($v16);
-				if($v17 <= $v4){
-					$v4 = $v17;
-					$v2 = $v16;
-				}
+		$parent = null;
+		$nearest = PHP_FLOAT_MAX;
+		foreach($e->level->getEntities($e, $e->boundingBox->grow(8, 4, 8)) as $candidate){
+			if(!($candidate instanceof Animal) || $candidate->type !== $e->type || $candidate->isBaby()) continue;
+			$distance = $e->distanceSquared($candidate);
+			if($distance <= $nearest){
+				$nearest = $distance;
+				$parent = $candidate;
 			}
 		}
-		if($v2 !== null){
-			if($v4 < 9.0){
-				return false;
-			}
-			$e->parent = $v2;
-			return true;
-		}
-		return false;
+		if($parent === null || $nearest < 9.0) return false;
+		$e->parent = $parent;
+		return true;
 	}
 }
