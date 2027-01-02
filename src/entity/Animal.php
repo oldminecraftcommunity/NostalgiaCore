@@ -19,6 +19,7 @@ abstract class Animal extends Creature implements Ageable, Breedable{
 			$this->setAge(-24000);
 		}
 		$this->searchForClosestPlayers = true;
+		$this->renderYawOffset = $this->yaw;
 	}
 	
 	public function isPlayerValid(Player $player){
