@@ -4,6 +4,8 @@ class TaskFollowParent extends TaskBase
 {
 	public $speedMultiplier;
 	public $ticksFollowing = 0;
+	private $targetX, $targetY, $targetZ;
+
 	public function __construct($speed){
 		$this->speedMultiplier = $speed;
 	}
@@ -24,33 +26,38 @@ class TaskFollowParent extends TaskBase
 	{
 		$e = $ai->entity;
 		$parent = $e->parent;
-		if(!$e->isBaby() || !($parent instanceof Entity) || $parent->dead){
-			$this->reset();
-			$this->onEnd($ai);
+		if(!$this->canFollow($ai) || !($parent instanceof Animal) || $parent->closed || $parent->dead || $parent->level !== $e->level){
+			$this->selfCounter = 0;
 			return false;
 		}
 		$dist = $e->distanceSquared($parent);
 		if($dist < 9 || $dist > 256){
-			$this->reset();
-			$this->onEnd($ai);
+			$this->selfCounter = 0;
 			return false;
 		}
-		--$this->ticksFollowing;
-		if($this->ticksFollowing <= 0){
+		if(--$this->ticksFollowing <= 0){
 			$this->ticksFollowing = 10;
-			$ai->mobController->setMovingTarget($parent->x, $parent->y, $parent->z, $this->speedMultiplier);
+			$this->targetX = $parent->x;
+			$this->targetY = $parent->y;
+			$this->targetZ = $parent->z;
 		}
+		// The controller consumes its target each tick between navigation updates.
+		$ai->mobController->setMovingTarget($this->targetX, $this->targetY, $this->targetZ, $this->speedMultiplier);
 		return true;
+	}
+
+	private function canFollow(EntityAI $ai){
+		return $ai->entity->isBaby() && !$ai->entity->inPanic && !$ai->isStarted("TaskTempt");
 	}
 	
 	public function canBeExecuted(EntityAI $ai)
 	{
 		$e = $ai->entity;
-		if(!$e->isBaby()) return false;
+		if(!$this->canFollow($ai)) return false;
 		$parent = null;
 		$nearest = PHP_FLOAT_MAX;
 		foreach($e->level->getEntities($e, $e->boundingBox->grow(8, 4, 8)) as $candidate){
-			if(!($candidate instanceof Animal) || $candidate->type !== $e->type || $candidate->isBaby()) continue;
+			if(!($candidate instanceof Animal) || $candidate->type !== $e->type || $candidate->closed || $candidate->dead || $candidate->isBaby()) continue;
 			$distance = $e->distanceSquared($candidate);
 			if($distance <= $nearest){
 				$nearest = $distance;
